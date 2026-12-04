@@ -36,6 +36,8 @@
 #define PROBE_PERIOD_NS 100000000LL       /* supervisor probe period (100 ms) */
 #define STALL_NS 300000000LL              /* supervisor stall decision (300 ms) */
 #define SPIN_SAFETY_NS 3000000000LL       /* test-only safety: a spinning cam_drv exits by itself after 3 s */
+#define HOG_MAX_MS 3000                   /* C7 test-only safety: the CPU-load process (hog) never runs longer than 3 s */
+#define PLMS_NAME "rg_plms"               /* C8: our PLMS instance mounts at /dev/rg_plms (does not touch any other PLMS) */
 /* ports: 7830-range only. Host-facing UDP: 7830 (frames/warnings/events). Host viewer HTTP: 7831 (TCP, host side). */
 #define PORT_HOST 7830
 #define PORT_GEAR 7835                    /* 127.0.0.1: gear lever input (rg_ctl / test harness -> gear_svc) */
@@ -73,6 +75,8 @@ typedef struct {
     /* supervisor bookkeeping (read by test harness) */
     volatile int64_t t_probe_start, t_progress, t_detect, t_kill, t_death, t_respawn, t_probe_ok, t_fault, t_cam_ready;
     volatile int32_t cam_gen, kill_pending;
+    volatile int32_t pid_cam_self, sup_plms;   /* cam_drv writes its own pid (needed when PLMS, not the supervisor, starts it); 1 = PLMS restarts cam_drv (C8) */
+    volatile int64_t t_hog_start;             /* C7 load process: time its busy threads were created */
     char host_ip[32];
 } ctl_t;
 
@@ -102,9 +106,10 @@ static inline int sock_udp_bind_local(int port) {
     return s;
 }
 static inline void gear_send(int gear_is_r, uint32_t id) {   /* gear lever input: what the harness / rg_ctl does */
+    int64_t t0 = now_ns();   /* the lever moves now; socket creation/sendto can block when the network stack is starved (C7 B) */
     static int s = -1; static struct sockaddr_in a;
     if (s < 0) { s = socket(AF_INET, SOCK_DGRAM, 0); memset(&a, 0, sizeof(a)); a.sin_family = AF_INET; a.sin_port = htons(PORT_GEAR); a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); }
-    gmsg_t m; memset(&m, 0, sizeof(m)); m.magic = GMAGIC; m.id = id; m.gear = gear_is_r ? 'R' : 'D'; m.t_sent = now_ns();
+    gmsg_t m; memset(&m, 0, sizeof(m)); m.magic = GMAGIC; m.id = id; m.gear = gear_is_r ? 'R' : 'D'; m.t_sent = t0;
     sendto(s, &m, sizeof(m), 0, (struct sockaddr *)&a, sizeof(a));
 }
 /* cam_drv fault hook: write "F<c>\n" to the device. c: c crash, s spin, b block, f freeze, k black, x corrupt, 0 clear */

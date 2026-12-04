@@ -1,0 +1,122 @@
+CFG test=c8 cond=block n=30 seed=323 sup=builtin window=0.2-3.0s probe_ms=100 stall_ms=300
+K 1 block x 5511479515949 healthy=1 write=3
+R 1 5514419516744 block x ep=1
+D 1 5516920480047
+EP 1 block sup=builtin K=5511479515949 R=5514419401893 d=2938987395 healthy=1 detect=5511691427113 kill=5511691439479 death=5511691875362 cam_ready=5511694055313 probe_ok=5511792597106 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 2 block x 5519326462719 healthy=1 write=3
+R 2 5521780470616 block x ep=2
+D 2 5524281528723
+EP 2 block sup=builtin K=5519326462719 R=5521780412791 d=2453535569 healthy=1 detect=5519587370365 kill=5519587392197 death=5519587753232 cam_ready=5519590061429 probe_ok=5519688504415 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 3 block x 5526687430712 healthy=1 write=3
+R 3 5528411491193 block x ep=3
+D 3 5530912472273
+EP 3 block sup=builtin K=5526687430712 R=5528411388578 d=1723862422 healthy=1 detect=5526958370623 kill=5526958387952 death=5526958908235 cam_ready=5526961093837 probe_ok=5527059698022 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 4 block x 5533318448805 healthy=1 write=3
+R 4 5534406438821 block x ep=4
+D 4 5536907399170
+EP 4 block sup=builtin K=5533318448805 R=5534406387429 d=1087929929 healthy=1 detect=5533531422080 kill=5533531439503 death=5533531845548 cam_ready=5533534782234 probe_ok=5533632511436 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 5 block x 5539313509954 healthy=1 write=3
+R 5 5541487483146 block x ep=5
+D 5 5543988471336
+EP 5 block sup=builtin K=5539313509954 R=5541487421474 d=2172228156 healthy=1 detect=5539605387945 kill=5539605417754 death=5539606086414 cam_ready=5539608461157 probe_ok=5539706481422 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 6 block x 5546394440279 healthy=1 write=3
+R 6 5546970494937 block x ep=6
+D 6 5549471463363
+EP 6 block sup=builtin K=5546394440279 R=5546970458138 d=574791711 healthy=1 detect=5546682501684 kill=5546682514613 death=5546682938304 cam_ready=5546685078770 probe_ok=5546783494719 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 7 block x 5551877449055 healthy=1 write=3
+R 7 5552493419133 block x ep=7
+D 7 5554994415394
+EP 7 block sup=builtin K=5551877449055 R=5552493378737 d=614697714 healthy=1 detect=5552142399849 kill=5552142417148 death=5552142829226 cam_ready=5552144944354 probe_ok=5552243475264 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 8 block x 5557400503567 healthy=1 write=3
+R 8 5557996494721 block x ep=8
+D 8 5560497486247
+EP 8 block sup=builtin K=5557400503567 R=5557996451529 d=594958342 healthy=1 detect=5557708449990 kill=5557708486276 death=5557709181665 cam_ready=5557710988398 probe_ok=5557809561271 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 9 block x 5562903425061 healthy=1 write=3
+R 9 5565026495224 block x ep=9
+D 9 5567527480716
+EP 9 block sup=builtin K=5562903425061 R=5565026428590 d=2121897030 healthy=1 detect=5563169467618 kill=5563169488858 death=5563170065172 cam_ready=5563172274085 probe_ok=5563270499784 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 10 block x 5569933427407 healthy=1 write=3
+R 10 5571920404856 block x ep=10
+D 10 5574421413056
+EP 10 block sup=builtin K=5569933427407 R=5571920363921 d=1986028626 healthy=1 detect=5570141445114 kill=5570141494827 death=5570142054798 cam_ready=5570145230624 probe_ok=5570242598337 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 11 block x 5576827519967 healthy=1 write=3
+R 11 5578743488311 block x ep=11
+D 11 5581244449822
+EP 11 block sup=builtin K=5576827519967 R=5578743443761 d=1915445417 healthy=1 detect=5577113418510 kill=5577113432528 death=5577113787423 cam_ready=5577115604095 probe_ok=5577214427955 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 12 block x 5583650502141 healthy=1 write=3
+R 12 5583900458015 block x ep=12
+D 12 5586401413235
+EP 12 block sup=builtin K=5583650502141 R=5583900419497 d=249391155 healthy=1 detect=5583896398553 kill=5583896432336 death=5583896936765 cam_ready=5583899144655 probe_ok=5583997578355 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 13 block x 5588807541756 healthy=1 write=3
+R 13 5591607607057 block x ep=13
+D 13 5594108515134
+EP 13 block sup=builtin K=5588807541756 R=5591607378625 d=2798760948 healthy=1 detect=5589062507487 kill=5589062526220 death=5589062973494 cam_ready=5589065723361 probe_ok=5589163557676 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 14 block x 5596514578836 healthy=1 write=3
+R 14 5599492559256 block x ep=14
+D 14 5601993465902
+EP 14 block sup=builtin K=5596514578836 R=5599492468635 d=2976073488 healthy=1 detect=5596748386689 kill=5596748401917 death=5596748853132 cam_ready=5596750975139 probe_ok=5596849582868 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 15 block x 5604399429952 healthy=1 write=3
+R 15 5605813413289 block x ep=15
+D 15 5608314404744
+EP 15 block sup=builtin K=5604399429952 R=5605813374776 d=1413330484 healthy=1 detect=5604644368617 kill=5604644385725 death=5604644835127 cam_ready=5604647015721 probe_ok=5604745478178 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 16 block x 5610720456299 healthy=1 write=3
+R 16 5612782460552 block x ep=16
+D 16 5615283445651
+EP 16 block sup=builtin K=5610720456299 R=5612782404798 d=2061055330 healthy=1 detect=5611007410968 kill=5611007428173 death=5611008080305 cam_ready=5611010058175 probe_ok=5611108446083 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 17 block x 5617689444500 healthy=1 write=3
+R 17 5618563394358 block x ep=17
+D 17 5621064709419
+EP 17 block sup=builtin K=5617689444500 R=5618563357221 d=871993163 healthy=1 detect=5617979451739 kill=5617979464079 death=5617979992788 cam_ready=5617981925614 probe_ok=5618080449945 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 18 block x 5623465438338 healthy=1 write=3
+R 18 5623741401440 block x ep=18
+D 18 5626242457506
+EP 18 block sup=builtin K=5623465438338 R=5623741352673 d=275624866 healthy=1 detect=5623754395806 kill=5623754420310 death=5623754875791 cam_ready=5623756797653 probe_ok=5623855423271 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 19 block x 5628648413760 healthy=1 write=3
+R 19 5629676459189 block x ep=19
+D 19 5632177996034
+EP 19 block sup=builtin K=5628648413760 R=5629676395467 d=1026148258 healthy=1 detect=5628920365043 kill=5628920397998 death=5628920824625 cam_ready=5628923047687 probe_ok=5629021454262 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 20 block x 5634583495038 healthy=1 write=3
+R 20 5636069619125 block x ep=20
+D 20 5638570442634
+EP 20 block sup=builtin K=5634583495038 R=5636069559116 d=1485110019 healthy=1 detect=5634884398701 kill=5634884418645 death=5634884857443 cam_ready=5634888425177 probe_ok=5634985521861 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 21 block x 5640976568663 healthy=1 write=3
+R 21 5642310425024 block x ep=21
+D 21 5644811490329
+EP 21 block sup=builtin K=5640976568663 R=5642310363145 d=1332749412 healthy=1 detect=5641247423369 kill=5641247461821 death=5641247908841 cam_ready=5641251315272 probe_ok=5641348806062 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 22 block x 5647217750997 healthy=1 write=3
+R 22 5649033458329 block x ep=22
+D 22 5651534410379
+EP 22 block sup=builtin K=5647217750997 R=5649033394687 d=1814868617 healthy=1 detect=5647526425405 kill=5647526447780 death=5647526761919 cam_ready=5647529706735 probe_ok=5647627659648 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 23 block x 5653940413860 healthy=1 write=3
+R 23 5655196433038 block x ep=23
+D 23 5657697623490
+EP 23 block sup=builtin K=5653940413860 R=5655196369090 d=1255671864 healthy=1 detect=5654204389588 kill=5654204402649 death=5654204811193 cam_ready=5654206705283 probe_ok=5654305476832 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 24 block x 5660103445309 healthy=1 write=3
+R 24 5663103374071 block x ep=24
+D 24 5665604457573
+EP 24 block sup=builtin K=5660103445309 R=5663103345103 d=2999743644 healthy=1 detect=5660378395090 kill=5660378412982 death=5660378852742 cam_ready=5660381015417 probe_ok=5660479459348 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 25 block x 5668010496583 healthy=1 write=3
+R 25 5670015467154 block x ep=25
+D 25 5672516452558
+EP 25 block sup=builtin K=5668010496583 R=5670015401640 d=2004315317 healthy=1 detect=5668253390098 kill=5668253416656 death=5668253904608 cam_ready=5668256065282 probe_ok=5668354457555 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 26 block x 5674922481181 healthy=1 write=3
+R 26 5675997429711 block x ep=26
+D 26 5678498385822
+EP 26 block sup=builtin K=5674922481181 R=5675997351100 d=1073744926 healthy=1 detect=5675228414903 kill=5675228433042 death=5675228776566 cam_ready=5675230634025 probe_ok=5675329495269 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 27 block x 5680904449642 healthy=1 write=3
+R 27 5682352484869 block x ep=27
+D 27 5684853496772
+EP 27 block sup=builtin K=5680904449642 R=5682352391133 d=1446314889 healthy=1 detect=5681192358379 kill=5681192374720 death=5681192797816 cam_ready=5681195121161 probe_ok=5681293447230 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 28 block x 5687259588863 healthy=1 write=3
+R 28 5688769538976 block x ep=28
+D 28 5691270445329
+EP 28 block sup=builtin K=5687259588863 R=5688769443983 d=1509036530 healthy=1 detect=5687555365973 kill=5687555389264 death=5687555784402 cam_ready=5687557732338 probe_ok=5687656436964 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 29 block x 5693676585525 healthy=1 write=3
+R 29 5695941475960 block x ep=29
+D 29 5698442543879
+EP 29 block sup=builtin K=5693676585525 R=5695941393363 d=2263319803 healthy=1 detect=5693918407021 kill=5693918418505 death=5693918906049 cam_ready=5693921259454 probe_ok=5694019430457 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+K 30 block x 5700848466230 healthy=1 write=3
+R 30 5701190483318 block x ep=30
+D 30 5703691488265
+EP 30 block sup=builtin K=5700848466230 R=5701190377850 d=340824610 healthy=1 detect=5701100367986 kill=5701100404575 death=5701100890698 cam_ready=5701103136034 probe_ok=5701201455706 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1
+END 30

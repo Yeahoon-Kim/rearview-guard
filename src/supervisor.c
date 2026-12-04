@@ -6,11 +6,15 @@
  *   rear_view does; if a started probe has not finished after 300 ms (blocked) or the frame sequence has not advanced for 300 ms
  *   (hung, frozen), cam_drv gets SIGKILL and is restarted. Thresholds are design variables.
  * - Test hook: ctl->latch_cam = 1 keeps a dead cam_drv dead (models a fault code that blocks the camera until the next ignition).
- * Creates the shared control block. Events are also sent to the host viewer as text. */
+ * Creates the shared control block. Events are also sent to the host viewer as text.
+ * Option (test C8): 4th argument "plms" = cam_drv is started and restarted by QNX PLMS (Process Launcher and Monitor Service,
+ * instance /dev/rg_plms, config rg_plms.cfg, repair=RESTART). The supervisor then only probes, decides "stalled" (same 100 ms /
+ * 300 ms rule) and kills a stalled cam_drv; it never starts cam_drv itself. Default ("builtin") is unchanged. */
 #include "rg.h"
 static ctl_t *C;
 static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
 static const char *mode = "iso";
+static int plms;
 
 static pid_t spawn(const char *name, const char *a1, const char *a2) {
     pid_t p = fork();
@@ -23,19 +27,36 @@ static void start_cam(void) {
     C->t_respawn = now_ns(); C->t_probe_ok = 0;
 }
 static void start_info(void) { char init[16]; snprintf(init, sizeof(init), "%d", C->info_init_ms); C->info_ready = 0; C->pid_info = spawn("infotainment", mode, init); }
+static void start_plms(void) {   /* PLMS daemonizes itself; the forked child exits at once */
+    pid_t p = fork();
+    if (p == 0) {
+        setenv("LD_LIBRARY_PATH", BASE, 1);
+        execl(BASE "plms", "plms", "-i", PLMS_NAME, "-p", "50r", "-D", "repair=RESTART,restart_wait_time=0,max_tries=1000000",
+              "-s", "cam_drv", BASE "rg_plms.cfg", (char *)NULL);
+        _exit(127);
+    }
+}
 static void *monitor(void *a) {
-    (void)a;
+    (void)a; int last_gen = 0;
     for (;;) {
         sleep_ns(20000000LL);
         int64_t now = now_ns(), t = C->t_probe_start;
         pthread_mutex_lock(&m);
+        if (plms) {                                     /* PLMS started a (new) cam_drv: adopt it */
+            int g = C->cam_gen;
+            if (g != last_gen) {
+                if (last_gen) C->restarts_cam++;
+                last_gen = g; C->pid_cam = C->pid_cam_self; C->t_respawn = C->t_cam_ready; C->t_probe_ok = 0; C->t_progress = now; C->kill_pending = 0;
+                t = 0; if (C->restarts_cam) host_event(C, "supervisor: PLMS restarted cam_drv");
+            } else if (C->pid_cam > 0 && !C->t_death && kill(C->pid_cam, 0) < 0 && errno == ESRCH) C->t_death = now;   /* informative only */
+        }
         if (C->pid_cam > 0) {
             int stall = (t && now - t > STALL_NS) || (now - C->t_progress > STALL_NS);
             if (stall && !C->kill_pending) {
                 C->t_detect = now; C->kill_pending = 1; kill(C->pid_cam, SIGKILL); C->t_kill = now_ns();
                 char e[200]; snprintf(e, sizeof(e), "supervisor: cam_drv unresponsive for %d ms -> SIGKILL", (int)((now - (t ? t : C->t_progress)) / 1000000)); host_event(C, e);
             }
-        } else if (C->pid_cam <= 0 && !C->latch_cam) { start_cam(); host_event(C, "supervisor: latch released, cam_drv started"); }
+        } else if (!plms && C->pid_cam <= 0 && !C->latch_cam) { start_cam(); host_event(C, "supervisor: latch released, cam_drv started"); }
         pthread_mutex_unlock(&m);
     }
     return NULL;
@@ -65,8 +86,9 @@ int main(int argc, char **argv) {
     C->mono = !strcmp(mode, "mono"); C->info_init_ms = argc > 2 ? atoi(argv[2]) : 0;
     snprintf(C->host_ip, sizeof(C->host_ip), "%s", argc > 3 ? argv[3] : DEFAULT_HOST_IP);
     C->pid_sup = getpid(); C->t_sup_start = now_ns();
+    plms = argc > 4 && !strcmp(argv[4], "plms"); C->sup_plms = plms;
     C->pid_gear = spawn("gear_svc", NULL, NULL);
-    start_cam();
+    if (plms) start_plms(); else start_cam();
     if (!C->mono) C->pid_view = spawn("rear_view", NULL, NULL);
     start_info();
     pthread_t th; pthread_create(&th, NULL, probe, NULL); pthread_create(&th, NULL, monitor, NULL);

@@ -1,6 +1,8 @@
 /* rg_test: test harness on the QNX target (priority 60). Starts the stack, injects faults, plays the gear lever, logs times.
  *   rg_test c4    <dead|freeze|block|black|corrupt|none|freeze_auto|crash_auto> <A|B> <n> <seed>
  *   rg_test bench <iso|mono> <normal|stop|hang|crash|camcrash|camspin|camblock> <n> <seed>
+ *   rg_test c7    <A|B|C> <n> <seed>                  (CPU budget cap test, see run_c7)
+ *   rg_test c8    <crash|spin|block|none> <n> <seed>  (driver faults; env RG_SUP=plms lets PLMS restart cam_drv, see run_c8)
  * Output (stdout, times in ns of CLOCK_MONOTONIC of this VM):
  *   CFG ...
  *   K <ep> <fault> <timing> <t_K>            fault injected (K = right after the injection call returned)
@@ -14,18 +16,20 @@ static ctl_t *C; static uint32_t rid;
 static int64_t jit(int64_t m) { return (int64_t)((double)rand() / RAND_MAX * (double)m); }
 static void send_R(const char *f, const char *tm, int ep) { rid++; gear_send(1, rid); printf("R %u %lld %s %s ep=%d\n", rid, (long long)now_ns(), f, tm, ep); }
 static void send_D(void) { gear_send(0, rid); printf("D %u %lld\n", rid, (long long)now_ns()); }
+static const char *sup_kind = "builtin";   /* RG_SUP=plms: PLMS restarts cam_drv (test C8) */
 static void start_stack(const char *mode, int init_ms, const char *host) {
     pid_t p = fork();
-    if (p == 0) { char path[128], im[16]; snprintf(path, sizeof(path), BASE "supervisor"); snprintf(im, sizeof(im), "%d", init_ms); execl(path, path, mode, im, host, (char *)NULL); _exit(127); }
+    if (p == 0) { char path[128], im[16]; snprintf(path, sizeof(path), BASE "supervisor"); snprintf(im, sizeof(im), "%d", init_ms); execl(path, path, mode, im, host, sup_kind, (char *)NULL); _exit(127); }
     int64_t until = now_ns() + 10000000000LL;
     while (now_ns() < until) { ctl_t *c = NULL; int fd = shm_open(SHM_NAME, O_RDWR, 0666); if (fd >= 0) { c = mmap(NULL, sizeof(ctl_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd); if (c == MAP_FAILED) c = NULL; }
         if (c) { C = c; if (C->cam_gen && C->info_ready && C->pid_sup == p) break; } sleep_ns(10000000); }
     if (!C) { fprintf(stderr, "stack did not start\n"); exit(1); }
 }
 static void teardown(void) {
+    if (C->sup_plms) { int r = system("slay -9 -f plms >/dev/null 2>&1"); (void)r; }   /* stop PLMS first, or it restarts cam_drv */
     C->quit = 1; kill(C->pid_sup, SIGKILL);
-    int ps[4] = {C->pid_gear, C->pid_cam, C->pid_view, C->pid_info};
-    for (int i = 0; i < 4; i++) if (ps[i] > 0) kill(ps[i], SIGKILL);
+    int ps[5] = {C->pid_gear, C->pid_cam, C->pid_view, C->pid_info, C->pid_cam_self};
+    for (int i = 0; i < 5; i++) if (ps[i] > 0) kill(ps[i], SIGKILL);
     sleep_ns(300000000LL); while (waitpid(-1, NULL, WNOHANG) > 0) { }
 }
 static int wait_cam_healthy(int64_t since) {   /* a probe after `since` succeeded and frames are progressing */
@@ -100,7 +104,77 @@ static int run_bench(const char *cond, int n) {
     sleep_ns(TAIL);
     return 0;
 }
+/* C7: infotainment CPU load (hog, all CPUs busy for 3 s) in variant A/B/C, R at K + 0.2 s + U(0, 2.8 s), gear R held 2.5 s,
+ * observed until R + 3.0 s. K = hog started (right after fork). The harness (priority 60) also SIGKILLs the hog at K + 3.3 s. */
+static int run_c7(const char *var, int n) {
+    for (int ep = 1; ep <= n; ep++) {
+        int healthy = wait_cam_healthy(0);
+        sleep_ns(700000000LL);
+        int rs0 = C->restarts_cam; pid_t view0 = C->pid_view; C->t_hog_start = 0;
+        int64_t d = 200000000LL + jit(2800000000LL);
+        pid_t h = fork();
+        if (h == 0) { execl(BASE "hog", "hog", var, "3000", (char *)NULL); _exit(127); }
+        int64_t K = now_ns();
+        printf("K %d %s x %lld healthy=%d\n", ep, var, (long long)K, healthy);
+        int64_t tR = 0, tD = 0, t_exit = 0; int st = -1, hkill = 0, reaped = 0;
+        for (;;) {
+            int64_t now = now_ns();
+            if (!tR && now >= K + d) { tR = now_ns(); send_R(var, "x", ep); }
+            if (tR && !tD && now >= tR + 2500000000LL) { send_D(); tD = now_ns(); }
+            if (!reaped) { int s; pid_t r = waitpid(h, &s, WNOHANG); if (r == h) { reaped = 1; t_exit = now_ns(); st = WIFEXITED(s) ? WEXITSTATUS(s) : 1000 + WTERMSIG(s); } }
+            if (!reaped && now >= K + 3300000000LL && !hkill) { kill(h, SIGKILL); hkill = 1; }
+            if (tR && now >= tR + 3000000000LL && reaped) break;
+            sleep_ns(2000000LL);
+        }
+        printf("EP %d %s K=%lld R=%lld d=%lld healthy=%d hog_start=%lld hog_exit=%lld hog_status=%d harness_kill=%d rs_cam=%d view_same=%d view_alive=%d sup_alive=%d\n",
+               ep, var, (long long)K, (long long)tR, (long long)d, healthy, (long long)C->t_hog_start, (long long)t_exit, st, hkill, C->restarts_cam - rs0,
+               C->pid_view == view0, C->pid_view > 0 && kill(C->pid_view, 0) == 0, kill(C->pid_sup, 0) == 0);
+        fflush(stdout);
+        sleep_ns(1200000000LL);
+    }
+    return 0;
+}
+/* C8: driver faults (same injection as C6: F-crash, F-spin, F-block), R at K + 0.2 s + U(0, 2.8 s), held 2.5 s, observed to R + 3.0 s.
+ * Restart of cam_drv by the builtin supervisor (default) or by PLMS (RG_SUP=plms). Recovery = cam_ready - K. */
+static int run_c8(const char *fault, int n) {
+    char k = !strcmp(fault, "crash") ? 'c' : !strcmp(fault, "spin") ? 's' : !strcmp(fault, "block") ? 'b' : 0;
+    for (int ep = 1; ep <= n; ep++) {
+        int healthy = wait_cam_healthy(0);
+        sleep_ns(700000000LL);
+        int rs0 = C->restarts_cam; pid_t view0 = C->pid_view, cam0 = C->pid_cam;
+        C->t_detect = C->t_kill = C->t_death = 0;
+        int64_t d = 200000000LL + jit(2800000000LL);
+        int r = k ? cam_fault_write(k) : 0;
+        int64_t K = now_ns();
+        printf("K %d %s x %lld healthy=%d write=%d\n", ep, fault, (long long)K, healthy, r);
+        while (now_ns() < K + d) sleep_ns(1000000LL);
+        int64_t tR = now_ns(); send_R(fault, "x", ep);
+        sleep_ns(2500000000LL); send_D();
+        while (now_ns() < tR + 3000000000LL) sleep_ns(5000000LL);
+        int64_t cr = C->t_cam_ready > K ? C->t_cam_ready : -1, po = C->t_probe_ok > K ? C->t_probe_ok : -1;
+        printf("EP %d %s sup=%s K=%lld R=%lld d=%lld healthy=%d detect=%lld kill=%lld death=%lld cam_ready=%lld probe_ok=%lld rs_cam=%d cam_pid_changed=%d view_same=%d view_alive=%d sup_alive=%d\n",
+               ep, fault, sup_kind, (long long)K, (long long)tR, (long long)d, healthy, (long long)(C->t_detect > K ? C->t_detect : -1), (long long)(C->t_kill > K ? C->t_kill : -1),
+               (long long)(C->t_death > K ? C->t_death : -1), (long long)cr, (long long)po, C->restarts_cam - rs0, C->pid_cam != cam0,
+               C->pid_view == view0, C->pid_view > 0 && kill(C->pid_view, 0) == 0, kill(C->pid_sup, 0) == 0);
+        fflush(stdout);
+        sleep_ns(1200000000LL);
+    }
+    return 0;
+}
 int main(int argc, char **argv) {
+    if (getenv("RG_SUP") && !strcmp(getenv("RG_SUP"), "plms")) sup_kind = "plms";
+    if (argc >= 5 && (!strcmp(argv[1], "c7") || !strcmp(argv[1], "c8"))) {   /* rg_test c7 <A|B|C> <n> <seed> | rg_test c8 <crash|spin|block|none> <n> <seed> */
+        set_rr(60);
+        const char *host = getenv("RG_HOST") ? getenv("RG_HOST") : DEFAULT_HOST_IP;
+        srand(atoi(argv[4]));
+        printf("CFG test=%s cond=%s n=%d seed=%s sup=%s window=0.2-3.0s probe_ms=%d stall_ms=%d\n", argv[1], argv[2], atoi(argv[3]), argv[4], sup_kind, (int)(PROBE_PERIOD_NS / 1000000), (int)(STALL_NS / 1000000));
+        fflush(stdout);
+        start_stack("iso", 0, host); warm_arp(); sleep_ns(1200000000LL);
+        if (argv[1][1] == '7') run_c7(argv[2], atoi(argv[3])); else run_c8(argv[2], atoi(argv[3]));
+        teardown();
+        printf("END %u\n", rid);
+        return 0;
+    }
     if (argc < 6) { fprintf(stderr, "usage: rg_test c4 <fault> <A|B> <n> <seed> | rg_test bench <iso|mono> <cond> <n> <seed>\n"); return 2; }
     set_rr(60);
     const char *host = getenv("RG_HOST") ? getenv("RG_HOST") : DEFAULT_HOST_IP;

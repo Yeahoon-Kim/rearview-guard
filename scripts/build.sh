@@ -8,7 +8,7 @@ QNX_SDP="${QNX_SDP:-$HOME/qnx800}"
 source "$QNX_SDP/qnxsdp-env.sh" >/dev/null
 ARCH="${1:-x86_64}"; case "$ARCH" in x86_64) V=gcc_ntox86_64;; aarch64le) V=gcc_ntoaarch64le;; *) echo "arch?"; exit 2;; esac
 mkdir -p build
-for p in supervisor gear_svc cam_drv rear_view infotainment rg_ctl rg_test; do
+for p in supervisor gear_svc cam_drv rear_view infotainment rg_ctl rg_test hog; do
   qcc -V$V -O2 -Wall -Wextra -Wno-unused-function -Wno-incompatible-pointer-types -Isrc -o build/$p src/$p.c -lsocket
 done
 ls build

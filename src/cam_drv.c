@@ -113,7 +113,7 @@ int main(void) {
     iofunc_attr_init(&attr, S_IFNAM | 0666, NULL, NULL);
     pthread_t th; pthread_create(&th, NULL, synth, NULL);
     if (!dpp || resmgr_attach(dpp, &ra, CAM_DEV, _FTYPE_ANY, 0, &cf, &iof, &attr) < 0) { perror("resmgr_attach"); return 1; }
-    C->t_cam_ready = now_ns(); C->cam_gen++;
+    C->pid_cam_self = getpid(); C->t_cam_ready = now_ns(); C->cam_gen++;
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);
     for (;;) { ctp = dispatch_block(ctp); if (!ctp) break; dispatch_handler(ctp); }
     return 0;

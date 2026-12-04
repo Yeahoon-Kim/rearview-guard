@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
 # One recorded test run: host recorder + rg_test on the VM.
 #   run_test.sh <outdir> <tag> c4 <fault> <A|B> <n> <seed>      |   run_test.sh <outdir> <tag> bench <iso|mono> <cond> <n> <seed>
+#   run_test.sh <outdir> <tag> c7 <A|B|C> <n> <seed>            |   run_test.sh <outdir> <tag> c8 <crash|spin|block> <n> <seed>
 # Writes <outdir>/<tag>.csv (host-side packet record) and <tag>.drv.txt (target-side log).
+# Optional environment: RG_SUP=plms (C8: PLMS restarts cam_drv), RG_PING=1 (host pings the VM every 0.2 s -> <tag>.ping.txt),
+# RG_TIMEOUT=<s> (host-side limit for the run; on expiry the ssh session is cut and rc=124 is reported).
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 OUT=$1; TAG=$2; shift 2; mkdir -p "$OUT"
-vm_ssh "slay -f supervisor gear_svc cam_drv rear_view infotainment rg_test 2>/dev/null; sleep 0.3; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test 2>/dev/null; exit 0"
+STOP="slay -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms 2>/dev/null; sleep 0.3; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms 2>/dev/null; exit 0"
+vm_ssh "$STOP"
 python3 "$RG_DIR/host/viewer.py" --http-port 0 --csv "$OUT/$TAG.csv" & V=$!
+P=""; if [ "${RG_PING:-0}" = 1 ]; then ping -D -i 0.2 -n "$(vm_ip)" > "$OUT/$TAG.ping.txt" 2>&1 & P=$!; fi
 sleep 0.7
-vm_ssh "RG_HOST=$RG_HOST_IP RG_CAM=${RG_CAM:-default} $RG_REMOTE/rg_test $*" > "$OUT/$TAG.drv.txt"
+ip=$(vm_ip)
+timeout "${RG_TIMEOUT:-0}" ssh "${SSH_OPTS[@]}" -o ServerAliveInterval=5 -o ServerAliveCountMax=6 -n "root@$ip" \
+  "RG_HOST=$RG_HOST_IP RG_CAM=${RG_CAM:-default} RG_SUP=${RG_SUP:-builtin} $RG_REMOTE/rg_test $*" > "$OUT/$TAG.drv.txt"
 rc=$?
 sleep 0.5; kill -TERM $V; wait $V 2>/dev/null
-vm_ssh "slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test 2>/dev/null; exit 0"
+[ -n "$P" ] && { kill -INT $P; wait $P 2>/dev/null; }
+timeout 30 ssh "${SSH_OPTS[@]}" -n "root@$ip" "$STOP" || echo "$TAG: cleanup ssh failed (VM not answering?)"
 echo "$TAG rc=$rc R=$(grep -c '^R ' "$OUT/$TAG.drv.txt") rows=$(($(wc -l < "$OUT/$TAG.csv")-1))"
+exit $rc

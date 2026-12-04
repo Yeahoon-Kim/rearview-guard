@@ -1,0 +1,152 @@
+CFG test=c7 cond=C n=30 seed=117 sup=builtin window=0.2-3.0s probe_ms=100 stall_ms=300
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 1 C x 724043471526 healthy=1
+R 1 724588179258 C x ep=1
+D 1 727088093839
+EP 1 C K=724043471526 R=724587958071 d=541978209 healthy=1 hog_start=724045343423 hog_exit=727046027699 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 2 C x 729491684594 healthy=1
+R 2 731271055119 C x ep=2
+D 2 733772004776
+EP 2 C K=729491684594 R=731271003410 d=1778807947 healthy=1 hog_start=729494273364 hog_exit=732497186655 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 3 C x 736175430265 healthy=1
+R 3 738488023174 C x ep=3
+D 3 740989076467
+EP 3 C K=736175430265 R=738487941882 d=2310574663 healthy=1 hog_start=736177314426 hog_exit=739180292843 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 4 C x 743392723499 healthy=1
+R 4 744279035915 C x ep=4
+D 4 746780084052
+EP 4 C K=743392723499 R=744278986067 d=886092715 healthy=1 hog_start=743395258978 hog_exit=746399060508 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 5 C x 749181551519 healthy=1
+R 5 750747062550 C x ep=5
+D 5 753248091219
+EP 5 C K=749181551519 R=750746952082 d=1564494766 healthy=1 hog_start=749184091729 hog_exit=752187025652 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 6 C x 755651636144 healthy=1
+R 6 756330036777 C x ep=6
+D 6 758833011784
+EP 6 C K=755651636144 R=756329956736 d=677419354 healthy=1 hog_start=755653739987 hog_exit=758656002530 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 7 C x 761233559313 healthy=1
+R 7 762443060400 C x ep=7
+D 7 764945026908
+EP 7 C K=761233559313 R=762442964898 d=1207306131 healthy=1 hog_start=761235496927 hog_exit=764237038724 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 8 C x 767345741412 healthy=1
+R 8 769243999438 C x ep=8
+D 8 771744202020
+EP 8 C K=767345741412 R=769243956919 d=1895706045 healthy=1 hog_start=767348560136 hog_exit=770352103192 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 9 C x 774147457071 healthy=1
+R 9 777074055979 C x ep=9
+D 9 779576129764
+EP 9 C K=774147457071 R=777073991990 d=2926511429 healthy=1 hog_start=774148706058 hog_exit=777152038556 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 10 C x 781979710603 healthy=1
+R 10 784475020929 C x ep=10
+D 10 786975217555
+EP 10 C K=781979710603 R=784474933905 d=2492928861 healthy=1 hog_start=781982621939 hog_exit=784983019385 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 11 C x 789378599891 healthy=1
+R 11 790732035934 C x ep=11
+D 11 793234881258
+EP 11 C K=789378599891 R=790731956783 d=1350865199 healthy=1 hog_start=789380186981 hog_exit=792382218059 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 12 C x 795636636481 healthy=1
+R 12 798136462642 C x ep=12
+D 12 800639036093
+EP 12 C K=795636636481 R=798136256595 d=2498397778 healthy=1 hog_start=795639023858 hog_exit=798641073732 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 13 C x 803039444406 healthy=1
+R 13 804384172587 C x ep=13
+D 13 806862174462
+EP 13 C K=803039444406 R=804359940295 d=1319760734 healthy=1 hog_start=803040989219 hog_exit=806043077917 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 14 C x 809262663317 healthy=1
+R 14 810916048828 C x ep=14
+D 14 813417033360
+EP 14 C K=809262663317 R=810915986538 d=1650715659 healthy=1 hog_start=809264115993 hog_exit=812267163337 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 15 C x 815820668865 healthy=1
+R 15 817178057758 C x ep=15
+D 15 819680022556
+EP 15 C K=815820668865 R=817177980977 d=1355223242 healthy=1 hog_start=815822869981 hog_exit=818825965345 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 16 C x 822080357178 healthy=1
+R 16 822415117976 C x ep=16
+D 16 824898991503
+EP 16 C K=822080357178 R=822397947851 d=316385387 healthy=1 hog_start=822081530001 hog_exit=825085104890 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 17 C x 827302429599 healthy=1
+R 17 830299194409 C x ep=17
+D 17 832802056403
+EP 17 C K=827302429599 R=830298994365 d=2996325571 healthy=1 hog_start=827303676415 hog_exit=830305066547 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 18 C x 835202474832 healthy=1
+R 18 837561980775 C x ep=18
+D 18 840064155924
+EP 18 C K=835202474832 R=837561942859 d=2359196752 healthy=1 hog_start=835203981387 hog_exit=838207032944 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 19 C x 842465710355 healthy=1
+R 19 845190023074 C x ep=19
+D 19 847693021762
+EP 19 C K=842465710355 R=845189971057 d=2723990600 healthy=1 hog_start=842467510519 hog_exit=845472035605 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 20 C x 850094397089 healthy=1
+R 20 852450093584 C x ep=20
+D 20 854937101000
+EP 20 C K=850094397089 R=852435967006 d=2338859218 healthy=1 hog_start=850096548596 hog_exit=853097993917 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 21 C x 857340688553 healthy=1
+R 21 859596074174 C x ep=21
+D 21 862083091001
+EP 21 C K=857340688553 R=859581998165 d=2238795129 healthy=1 hog_start=857343830753 hog_exit=860345970972 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 22 C x 864486563397 healthy=1
+R 22 866862735022 C x ep=22
+D 22 869363178052
+EP 22 C K=864486563397 R=866862676197 d=2375688955 healthy=1 hog_start=864487636691 hog_exit=867491036349 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 23 C x 871766556702 healthy=1
+R 23 873451041614 C x ep=23
+D 23 875953378674
+EP 23 C K=871766556702 R=873450964291 d=1683358256 healthy=1 hog_start=871767989100 hog_exit=874771031423 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 24 C x 878354609865 healthy=1
+R 24 880598886591 C x ep=24
+D 24 883100182688
+EP 24 C K=878354609865 R=880598800496 d=2241871395 healthy=1 hog_start=878355787258 hog_exit=881360169908 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 25 C x 885502590164 healthy=1
+R 25 888401126348 C x ep=25
+D 25 890901236609
+EP 25 C K=885502590164 R=888400993636 d=2897543259 healthy=1 hog_start=885506725506 hog_exit=888509023563 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 26 C x 893304698145 healthy=1
+R 26 893943116015 C x ep=26
+D 26 896417041889
+EP 26 C K=893304698145 R=893914926314 d=609912411 healthy=1 hog_start=893306394505 hog_exit=896309080181 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 27 C x 898817443329 healthy=1
+R 27 899408166544 C x ep=27
+D 27 901908319840
+EP 27 C K=898817443329 R=899407953284 d=588720358 healthy=1 hog_start=898818563207 hog_exit=901821069934 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 28 C x 904312463278 healthy=1
+R 28 906667114014 C x ep=28
+D 28 909142082535
+EP 28 C K=904312463278 R=906641921661 d=2329288613 healthy=1 hog_start=904313585061 hog_exit=907315233867 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 29 C x 911545493857 healthy=1
+R 29 912203959978 C x ep=29
+D 29 914706063963
+EP 29 C K=911545493857 R=912203924068 d=656227301 healthy=1 hog_start=911546791523 hog_exit=914550041995 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+HOG variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=2 threads=2 err=0 ms=3000
+K 30 C x 917106626933 healthy=1
+R 30 919689033607 C x ep=30
+D 30 922189093602
+EP 30 C K=917106626933 R=919688963032 d=2579406109 healthy=1 hog_start=917108012210 hog_exit=920110000096 hog_status=0 harness_kill=0 rs_cam=0 view_same=1 view_alive=1 sup_alive=1
+END 30
