@@ -10,7 +10,7 @@ Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** 
 - fault-injection tools and a bench compare it with a **monolithic baseline** where the rear view lives inside the infotainment process.
 
 ## The claim (and what we do not claim)
-> Even when the infotainment software or a camera driver misbehaves, QNX keeps the rear-camera 2.0 s requirement because the driver is a process and is isolated and recovered like one. Linux can also be built that way (user-space driver: 100% in our test) but that needs a separate design; with the driver **inside the Linux kernel**, one bug stops the picture (default settings 0%, hardened settings about 90%).
+> Even when the infotainment software or a camera driver misbehaves, QNX keeps the rear-camera 2.0 s requirement because the driver is a process and is isolated and recovered like one. Linux can also be built that way (user-space driver: 100% in our test) but that needs a separate design; with the driver **inside the Linux kernel**, a spin or lock bug stops the picture (default settings: 0% of events get a picture in time; our hardened settings: about 90% get one, about 10% fail; a configuration-dependent value).
 
 We do **not** claim that Linux cannot do it, that this is certified or compliant with FMVSS 111, that any recalled vehicle used QNX or any particular OS (no recall document names the OS), or that the monolithic baseline is any manufacturer's real software (it is our model of how the recall descriptions read).
 
@@ -33,7 +33,7 @@ n = 20 gear-R events per cell (24 for the crash row), one run, 2026-12-04. Camer
 Full earlier measurement (n = 100 x 3 per cell, same code lineage): isolated 100% in every infotainment-fault condition including cold start with a 6-11 s slow head-unit start; monolithic baseline 0% when the head unit is frozen, hung, or restarting for 5 s or more. The simple bench above reproduces the same split with fewer events.
 
 ### 2. Stale picture and warning (requirement "C4", `make c4`)
-Requirement: with no fresh frame, never send an old one, and raise the warning within 500 ms. n = 30 episodes per row, one repetition (the plan was 3; stopped after one because each repetition occupies the shared VM for about 40 minutes and the margin is large: worst case 268 ms against the 500 ms limit). Timing A = fault first, then R; timing B = R first, camera healthy, then the fault. "Latched" = the supervisor is told not to bring the driver back, so the fault persists.
+Requirement: with no fresh frame, never send an old one, and raise the warning within 500 ms. n = 90 episodes per row (30 x 3 repetitions). Timing A = fault first, then R; timing B = R first, camera healthy, then the fault. "Latched" = the supervisor is told not to bring the driver back, so the fault persists.
 
 | fault | timing | n | warning <= 500 ms | p50 ms | p99 ms | max ms | no warning | stale frames sent | bad frames sent | repeated frame | false warnings | first-warning reasons |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -58,7 +58,7 @@ Video outage after the fault (last good frame -> first good frame again), self-h
 C4 verdict (latched faults, every episode, all four checks): PASS
 
 
-Reading: every latched fault gave the warning in 223 to 268 ms, with **0 stale frames, 0 bad frames, 0 repeated frames sent** (checked on the host from the exact synthetic image) and no false warning on the healthy control. In the self-healing rows a driver crash is recovered in about 40 ms without any warning, and a frozen driver is detected and restarted in about 0.38 s, during which the warning is shown. The C4 criterion was not changed after seeing results; the design values (200 ms freshness, 250 ms warning delay) were fixed before the full run.
+Reading: every latched fault gave the warning in 223 to 265 ms (limit 500 ms), with **0 stale frames, 0 bad frames, 0 repeated frames sent** (checked on the host against the exact synthetic image) and no false warning on the healthy control. In the self-healing rows a driver crash is recovered in about 40 ms without any warning, and a frozen driver is detected and restarted in about 0.38 s, during which the warning is shown. The criterion was not changed after seeing results. Note: the three repetitions ran on the shared VM in separate sessions; one earlier repetition set was discarded and re-run after a code fix (the camera driver now refuses reads before its first frame, the gear service reports the gear state to the display itself), so all numbers here come from the final code.
 
 ### 3. Where does the driver live? QNX vs. Linux (details: `docs/linux_comparison.md`)
 Share of events with a fresh valid picture within 2.0 s (n = 90 per cell):
@@ -93,6 +93,13 @@ make bench                           # isolated vs monolithic table
 make c4                              # stale-picture/warning matrix (about 90 min)
 ```
 Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|crash`, `cam crash|spin|block|freeze|black|corrupt|clear`, `latch on|off`, `status`.
+
+## Reading the numbers carefully
+- The Linux "about 90%" is the share of events that **did** get a picture within 2.0 s under *our* hardened configuration (about 10% failed). It depends on that configuration, the fault shapes, and our watchdog design; we did not try pinning the supervisor to another core or an immediate forced reboot as the only recovery for every case. A better Linux hardening could score higher. It applies to spin/block/irqoff, not to crash (100% everywhere).
+- "0 stale frames sent" is an effect of the freshness filter, which both our isolated rear view and the monolithic model use. It shows the filter works, not that isolation prevents stale frames. The warning path is what the isolated structure adds.
+- The isolated structure's ~0 ms time-to-picture (also after a slow head-unit start) follows from how it is configured (staged start, rear view independent of the head unit); it is a consequence of the design, not a QNX speed result.
+- The QNX driver-fault 100% is only weakly discriminating: recovery takes about 0.3 s, so in the main runs only a few gear-R events arrived before recovery; a narrower-timing supplementary run (not pre-registered) had all such events within 137 ms.
+- Not tested: hardware interrupt handlers (ISR) or other code that runs inside the QNX kernel; the claim is about drivers written as user-space processes.
 
 ## Honest notes and limits
 - **Simulated faults.** Driver and head-unit faults are injected by hooks (signals, a fault command to the driver). They imitate bug shapes (NULL dereference, endless loop, lock held forever, frozen output, black frames) but are not real driver bugs.
