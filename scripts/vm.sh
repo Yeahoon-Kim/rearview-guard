@@ -9,7 +9,8 @@ case "${1:-start}" in
     brctl show 2>/dev/null | grep -q '^virbr0' || virsh -c qemu:///system net-start default >/dev/null 2>&1 || true
     MKQNXIMAGE_NOPROMPT=1 setsid nohup mkqnximage --run=-h > output/run.log 2>&1 < /dev/null &
     sleep 3
-    for _ in $(seq 1 24); do ip=$(mkqnximage --getip 2>/dev/null | tail -1); [[ "$ip" =~ ^[0-9.]+$ ]] && break; sleep 5; done
+    for _ in $(seq 1 24); do ip=$(mkqnximage --getip 2>/dev/null | tail -1); [[ "$ip" =~ ^[0-9.]+$ ]] && break
+      grep -q "Unable to configure networking" output/run.log 2>/dev/null && { echo "QEMU network not set up: run make setup-host (see docs/install.md, Troubleshooting)"; break; }; sleep 5; done
     echo "IP=${ip:-none}";;
   stop) mkqnximage --stop;;
   ip) mkqnximage --getip 2>/dev/null | tail -1;;
