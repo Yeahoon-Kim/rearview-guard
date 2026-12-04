@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // rccam: synthetic rear-camera driver (kernel module), character device /dev/rccam0. Same frames as the QNX camera (256x192 gray, 30 fps, 24-byte header).
 // Fault injection (shaped like driver bugs): writing crash|spin|block|irqoff to /sys/class/misc/rccam0/fault makes the capture worker thread (process context)
 // run that bug immediately. These are synthetic test faults; how representative they are of real driver bugs is not what is being tested.

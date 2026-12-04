@@ -9,3 +9,5 @@ What it builds (all inside QEMU guests, one new guest boot per episode, `-smp 2`
 - Same supervisor thresholds as QNX (100 ms probe, 300 ms stall), same R timing (R at fault + U(0.2, 3.0) s), same metric (R to first fresh valid frame, <= 2.0 s).
 
 Run: see the header of `run6.py`, `run_all6.sh`; typical: `bash prep_guest_files.sh; bash prep_modules.sh; bash build_module.sh; bash build_guest.sh; python3 run6.py --cfg Luser|Lk_def|Lk_hard --fault crash|spin|block|irqoff --n 30 --rep 1`. Result summary: the top-level README and `docs/linux_comparison.md`.
+
+License: `km/rccam.c` is GPL-2.0-only (kernel module, see `km/LICENSE-GPL-2.0.md`); the other files here are MIT like the rest of the repository.

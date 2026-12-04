@@ -2,7 +2,7 @@
 
 **A rear-camera safety path on QNX that keeps the picture on time - and honest - when the infotainment software or the camera driver fails.**
 
-Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** of shifting into reverse. Recalls for rear cameras that came up late, froze, or showed old pictures keep happening in the millions of vehicles, usually because the camera path shares a fate with the head unit. Rearview Guard is a small reference design plus a measurement kit, running on a QNX 8.0 virtual machine:
+Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** of shifting into reverse. Recalls for rear cameras that came up late, froze, or showed old pictures keep happening in the millions of vehicles. The recall documents often leave the cause blank, so we do not know the causes; a plausible common pattern, and the one this project models, is a camera path that shares its fate with the head unit. Rearview Guard is a small reference design plus a measurement kit, running on a QNX 8.0 virtual machine:
 
 - the camera driver, the gear signal, the rear-view application, the supervisor and the infotainment simulator are **separate QNX processes** (the driver is a resource manager, not kernel code);
 - the rear view shows **only fresh, valid frames** (captured within 200 ms, new sequence number, valid checksum, not black) and otherwise raises a **"camera fault" warning within 500 ms** (measured about 250 ms) instead of showing an old picture;
@@ -10,18 +10,19 @@ Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** 
 - fault-injection tools and a bench compare it with a **monolithic baseline** where the rear view lives inside the infotainment process.
 
 ## The claim (and what we do not claim)
-> Even when the infotainment software or a camera driver misbehaves, QNX keeps the rear-camera 2.0 s requirement because the driver is a process and is isolated and recovered like one. Linux can also be built that way (user-space driver: 100% in our test; a hardened kernel-module driver can pass too) but that needs a separate design; with the driver **inside the Linux kernel** at default settings, a spin or lock bug stops the picture (0% of events get a picture in time).
+> Even when the infotainment software or a camera driver misbehaves, QNX keeps the rear-camera 2.0 s requirement because the driver is a process and is isolated and recovered like one. Linux can also be built that way (user-space driver: 100% in our test) but that needs a separate design; with the driver **inside the Linux kernel** at default settings, a synthetic spin or lock fault (shaped like a non-preemptible loop or a lock held forever) stops the picture (0% of events get a picture in time). Hardening the kernel-module driver (panic, watchdog, core pinning, fast reboot) raised this to 90% and 96.7% in our tests, still below our 99% criterion, with the reboot time eating into the 2.0 s budget.
 
 We do **not** claim that Linux cannot do it, that this is certified or compliant with FMVSS 111, that any recalled vehicle used QNX or any particular OS (no recall document names the OS), or that the monolithic baseline is any manufacturer's real software (it is our model of how the recall descriptions read).
 
 ## Results (QNX 8.0 x86_64 VM, 2 vCPU; synthetic camera frames; simulated faults)
 
 ### 1. Infotainment and driver faults: isolated vs. monolithic (`make bench`)
+This is a **structure effect (confirmed on our model), not a QNX-specific effect**: the same separation could be built on any OS. The monolithic column is our model of how recall descriptions read.
 | fault | isolated (QNX, separate processes) | monolithic baseline (rear view inside infotainment) |
 |---|---|---|
 | no fault | **20/20 = 100%** (p50 4.0 ms, max 8 ms) | **20/20 = 100%** (p50 11.8 ms, max 129 ms) |
 | infotainment frozen (SIGSTOP) | **20/20 = 100%** (p50 4.0 ms, max 9 ms) | **0/20 = 0%** (no image at all) |
-| infotainment endless loop / CPU hog | **20/20 = 100%** (p50 7.9 ms, max 10 ms) | **0/20 = 0%** (no image at all) |
+| infotainment endless loop (hang) | **20/20 = 100%** (p50 7.9 ms, max 10 ms) | **0/20 = 0%** (no image at all) |
 | infotainment crash, 5 s restart | **24/24 = 100%** (p50 6.7 ms, max 10 ms) | **0/24 = 0%** (no image at all) |
 | camera driver crash | **20/20 = 100%** (p50 16.0 ms, max 20 ms) | **20/20 = 100%** (p50 15.1 ms, max 76 ms) |
 | camera driver endless loop | **20/20 = 100%** (p50 40.1 ms, max 197 ms) | **20/20 = 100%** (p50 55.0 ms, max 205 ms) |
@@ -30,7 +31,7 @@ We do **not** claim that Linux cannot do it, that this is certified or compliant
 
 n = 20 gear-R events per cell (24 for the crash row), one run, 2026-12-04. Camera-driver faults are 100% in both structures because in both the driver is already a separate process under the same supervisor; the structural difference is the head unit. The monolithic model fails when the head unit is frozen, hung, or restarting for 5 s (our assumed slow start-up; recalls describe 6 to 11 s).
 
-Full earlier measurement (n = 100 x 3 per cell, same code lineage): isolated 100% in every infotainment-fault condition including cold start with a 6-11 s slow head-unit start; monolithic baseline 0% when the head unit is frozen, hung, or restarting for 5 s or more. The simple bench above reproduces the same split with fewer events.
+Earlier, larger measurement of the same structures (earlier code lineage, not this repository's code; repetitions differ by condition: 3 x 100 events for normal, frozen, crash and CPU-hog, 1 x 100 for hang, 200 cold starts per case for the cold-start tests, 2 x 100 per delay for the 6/8/11 s slow-start tests): isolated 100% in every infotainment-fault condition including cold start with a 6-11 s slow head-unit start; monolithic baseline 0% when the head unit is frozen, hung, or restarting for 5 s or more. The simple bench above (`make bench`, `make bench N=100`) reproduces the same split with fewer events; the earlier raw data are not part of this repository. A short reproducible run: `make test` (about 2 min), `make bench N=10`, `make c4 N=10 REPS=1`.
 
 ### 2. Stale picture and warning (requirement "C4", `make c4`)
 Requirement: with no fresh frame, never send an old one, and raise the warning within 500 ms. n = 90 episodes per row (30 x 3 repetitions). Timing A = fault first, then R; timing B = R first, camera healthy, then the fault. "Latched" = the supervisor is told not to bring the driver back, so the fault persists.
@@ -65,10 +66,10 @@ Share of events with a fresh valid picture within 2.0 s (n = 90 per cell; R arri
 
 | Driver placement and OS | crash | spin (endless loop) | block (lock held forever) |
 |---|---|---|---|
-| **Linux, driver as a kernel module, default settings** | 100% | **0%** | **0%** |
+| **Linux, driver as a kernel module, default settings** (synthetic spin/block faults shaped like `preempt_disable` loops or a lock held forever) | 100% | **0%** | **0%** |
 | **QNX, driver as a user-space process (resource manager)** | 100% | **100%** | **100%** |
 
-**Linux can also pass:** with the driver as a user-space daemon it reaches 100% on all three, and a kernel-module driver can be brought to a pass with hardening. Both need a deliberate separate design (user-space driver plus supervisor, or panic/watchdog/reboot tuning and core pinning); on QNX this isolation is simply how every driver already runs. We do not claim that Linux cannot do it.
+**Linux can also pass:** with the driver as a user-space daemon it reaches 100% on all three, and a kernel-module driver can be brought to a pass with hardening. The user-space driver needs a deliberate separate design (driver daemon plus supervisor). Hardening a kernel-module driver (panic/watchdog/reboot tuning, core pinning) reached only 90% to 96.7% in our tests, below our 99% criterion, because the reboot time eats into the 2.0 s budget; on QNX this isolation is simply how every driver already runs. We do not claim that Linux cannot do it.
 
 <details><summary>Appendix: other Linux configurations (same fault injection, same thresholds)</summary>
 
@@ -121,7 +122,9 @@ Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|cr
 - **FMVSS is our summary.** We read 49 CFR 571.111 S5.5.3 as "image within 2.0 s of the start of a backing event" and S14.2 as a test that starts with the camera system powered down. This is an interpretation for engineering purposes, not legal text and not a conformance claim; the project does not test the real compliance procedure.
 - **The baseline is a model.** Monolithic = rear view inside the infotainment process (our reading of recall descriptions). It uses the same freshness filter, so stale-picture suppression is not what separates the two; availability and the warning path are. Its failures under "5 s restart" depend on the assumed slow start-up (recalls describe 6 to 11 s).
 - **The Linux comparison** was run in a separate research harness (QEMU Ubuntu guests, a kernel module we wrote, a hardening we designed); an independent kernel expert may harden better. It is not reproduced by `make bench`.
+- **C4 limits.** (1) The warning delay is a design constant (about 250 ms), so the 500 ms criterion mostly confirms that the constant was implemented, not that the margin was hard-won. (2) There is no negative control with the freshness/validity filter switched off. (3) A camera that repeats the same image under a new counter value (fresh sequence number and timestamp, identical pixels) is not detected. (4) A repetition set of the C4 run was discarded and re-run after a code fix; the earlier run could not be stopped cleanly and may have overlapped in time with the final repetition-1 run (no evidence that it did; see the project log). The discarded set is not in this repository; its checks also passed.
 - Short outages are by design not warnings: the supervisor restarts a crashed driver in about 40 ms, below the 250 ms warning delay. A frame can be shown up to about 250 ms after the camera stops before the warning replaces it.
+- **Security note.** This is a test rig: `/dev/rg_cam0` and the shared-memory block are world-accessible (mode 0666), the camera driver always contains the fault-injection hook, and the host viewer binds 0.0.0.0 (UDP 7830, HTTP 7831). Run it only on a private machine/network; a production design would remove the hook and restrict permissions.
 - Safety: priority-45 endless-loop fault (`cam spin`) stops itself after 3 s and is killed by the supervisor after about 0.3 s; do not run busy loops above priority 35 elsewhere on the VM.
 
 ## Verification status
@@ -131,7 +134,7 @@ Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|cr
 - Not covered: aarch64 build (`scripts/build.sh aarch64le` exists, untested), real hardware, real camera.
 
 ## License
-MIT (see `LICENSE`). The QNX SDP is not included and is licensed separately.
+MIT (see `LICENSE`) for everything except `linux-comparison/km/rccam.c`, a Linux kernel module that is licensed **GPL-2.0** (see `linux-comparison/km/LICENSE-GPL-2.0.md`). The QNX SDP is not included and is licensed separately.
 
 ## Repository layout
 `src/` QNX C sources | `host/` viewer and analysis (Python) | `scripts/` build, VM, demo, tests | `docs/` architecture, install, Linux comparison | `linux-comparison/` Linux-side research harness | `results/` measurement outputs.

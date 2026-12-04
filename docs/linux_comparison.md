@@ -10,7 +10,7 @@ Question: is the 2.0 s picture kept when the **camera driver itself** has a bug,
 | **Linux kernel-module driver, hardened** (panic on oops/lockup, hardware watchdog, auto-reboot) | 100% | **90.0%** | **88.9%** | 90.0% |
 | **Linux kernel-module driver, best effort `Lk_best`** (hardened + core pinning + immediate forced reboot on stall; supplementary, not pre-registered) | 100% | 96.7% | 100% | 100% |
 
-Entries = share of gear-R events that got a fresh valid picture within 2.0 s; n = 90 per cell (30 episodes x 3 repetitions), R arrives at a random time 0.2 to 3.0 s after the fault.
+Default-kernel 0% applies to synthetic faults shaped like a non-preemptible loop or a lock held forever, not to every kind of driver bug. Entries = share of gear-R events that got a fresh valid picture within 2.0 s; n = 90 per cell (30 episodes x 3 repetitions), R arrives at a random time 0.2 to 3.0 s after the fault.
 
 What it shows and what it does not:
 - The difference comes from **where the driver runs**, not from the OS brand: Linux with a user-space driver also reaches 100%. Linux can do this; it needs a deliberate design (user-space driver, supervisor) that QNX gives by default because every driver is a process. We do not claim "Linux cannot".
