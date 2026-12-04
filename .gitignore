@@ -2,3 +2,4 @@ build/
 results/smoke/
 __pycache__/
 *.pyc
+results/run/
