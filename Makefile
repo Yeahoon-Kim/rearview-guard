@@ -10,6 +10,6 @@ build:        ; bash scripts/build.sh
 deploy: build ; bash scripts/deploy.sh
 demo:         ; bash scripts/demo.sh
 test:         ; bash scripts/smoke.sh
-bench:        ; bash scripts/bench.sh 20
-c4:           ; bash scripts/c4.sh 30 3
+bench:        ; bash scripts/bench.sh $(or $(N),20)
+c4:           ; bash scripts/c4.sh $(or $(N),30) $(or $(REPS),3)
 clean:        ; rm -rf build results/smoke
