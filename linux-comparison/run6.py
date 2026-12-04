@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""C6 호스트 진행자/수신기(WSL, root). 에피소드마다 QEMU 게스트를 새로 부팅해 결함 1회를 시험한다.
-사용: run6.py --cfg Luser|Lk_def|Lk_hard --fault crash|spin|block|irqoff --n 30 --rep 1 [--lane 0] [--out DIR]
-산출(<out>/<cfg>_<fault>_r<rep>.*): .csv(호스트가 받은 프레임, v5와 같은 10열 + ep), .ep.csv(에피소드별 요약), .drv.txt(게스트 이벤트, 호스트 수신 시각 붙임), .con.txt(콘솔 줄, 호스트 시각 붙임)."""
+"""Host-side harness/receiver (WSL, root). Boots a fresh QEMU guest for every episode and tests one fault.
+Usage: run6.py --cfg Luser|Lk_def|Lk_hard --fault crash|spin|block|irqoff --n 30 --rep 1 [--lane 0] [--out DIR]
+Output (<out>/<cfg>_<fault>_r<rep>.*): .csv (frames received by the host, the usual 10 columns + ep), .ep.csv (per-episode summary), .drv.txt (guest events with host receive time), .con.txt (console lines with host time)."""
 import argparse, os, random, select, signal, socket, struct, subprocess, sys, time
 
 W = os.environ.get('V6L_WORK', '/root/v6l')
@@ -10,9 +10,9 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--cfg', required=True); ap.add_argument('--fault', required=True)
 ap.add_argument('--n', type=int, default=30); ap.add_argument('--rep', type=int, default=1)
 ap.add_argument('--lane', type=int, default=0); ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results_v6linux'))
-ap.add_argument('--start', type=int, default=0, help='첫 에피소드 번호(재개용)')
-ap.add_argument('--cap', type=float, default=8.0, help='R 계획 시각 뒤 최대 관찰(초)')
-ap.add_argument('--rule', type=int, default=0, help='1=QNX와 같은 seq 진행 규칙'); ap.add_argument('--qemu-extra', default=''); ap.add_argument('--bootdelay', type=int, default=0, help='게스트 init 지연(초). 느린 부팅 민감도 시험')
+ap.add_argument('--start', type=int, default=0, help='first episode number (for resuming)')
+ap.add_argument('--cap', type=float, default=8.0, help='maximum observation after the planned R time (s)')
+ap.add_argument('--rule', type=int, default=0, help='1 = same seq-progress rule as QNX'); ap.add_argument('--qemu-extra', default=''); ap.add_argument('--bootdelay', type=int, default=0, help='guest init delay (s), for the slow-boot sensitivity test')
 a = ap.parse_args()
 CFG = {'Luser': ('user', 0), 'Lk_def': ('kernel', 0), 'Lk_hard': ('kernel', 1), 'Lk_hard2': ('kernel', 2)}
 mode, hard = CFG[a.cfg]
@@ -64,7 +64,7 @@ def run_episode(ep, retry=0):
         if K_host is None and boots and now - last_go >= 100_000_000:
             osock.sendto(f'GO {rid} {a.fault} {d_ms}'.encode(), ('127.0.0.1', GOP)); last_go = now
         if reboot_host is not None and first is None and K_host is not None and now >= K_host + d_ns and now - last_rfb >= 100_000_000:
-            osock.sendto(struct.pack('<IIq', 0x52454152, rid, 0), ('127.0.0.1', RP)); last_rfb = now   # 재부팅 뒤 호스트가 기어 R을 알림(t_sent=0)
+            osock.sendto(struct.pack('<IIq', 0x52454152, rid, 0), ('127.0.0.1', RP)); last_rfb = now   # after a reboot the host announces gear R (t_sent=0)
         rl = [fsock, esock, hsock] + ([con] if con else [lst])
         r, _, _ = select.select(rl, [], [], 0.004)
         now = time.monotonic_ns()
@@ -111,7 +111,7 @@ def run_episode(ep, retry=0):
                     fcsv.write(f'{t},{fl},{rd},{sq},{tc},{trs},{trr},{tsd},{st},{len(d)},{ep}\n'); rows += 1
                     if tsd - tc > 210_000_000: stale_sent += 1
                     if fl == 1 and rd == rid and first is None: first = (t, tc, trs, trr, tsd, st)
-        # 종료 판정
+        # end decision
         if K_host is None and now - t_start > 15_000_000_000:
             abort = 'boot_fail'; break
         if K_host is not None:
@@ -132,7 +132,7 @@ def run_episode(ep, retry=0):
     if abort:
         fdrv.write(f'{ep} {t_end} ABORT {abort}\n'); fdrv.flush()
         if retry < 3: return run_episode(ep, retry + 1)
-    # 요약
+    # summary
     row = dict(cfg=a.cfg, fault=a.fault, rep=a.rep, ep=ep, rid=rid, d_ms=d_ms, boot_ok=int(K_host is not None), qemu_rc='' if qrc is None else qrc)
     ms = lambda x: f'{x / 1e6:.3f}'
     row['K_host_ns'] = K_host or ''; rplan = (K_host + d_ns) if K_host else None; row['Rplan_host_ns'] = rplan or ''
@@ -141,7 +141,7 @@ def run_episode(ep, retry=0):
     hb_t = [t for t, _ in hb_rx]
     row['hb_n'] = len(hb_t)
     if hb_t: row['boot_ms_first'] = ms(hb_t[0] - t_start)
-    # 재부팅: 마지막 구 부팅 하트비트 ~ 새 부팅 첫 하트비트
+    # reboot: last heartbeat of the old boot to first heartbeat of the new boot
     if reboot_host is not None:
         idx = None
         for i in range(1, len(hb_rx)):
@@ -157,7 +157,7 @@ def run_episode(ep, retry=0):
         row['le2'] = int(float(row['t_img_ms']) <= 2000.0) if 't_img_ms' in row else 0
     else:
         row['t_img_ms'] = 'inf'; row['t_img_src'] = 'none'; row['le2'] = 0
-    # 하트비트 먹통: K-0.1 s 이후 구간의 최대 간격(끝까지 응답 없으면 검열)
+    # heartbeat stall: largest gap after K-0.1 s (censored if there is no answer until the end)
     if K_host and hb_t:
         w0 = K_host - 100_000_000; pts = [t for t in hb_t if t >= w0]
         prev = max([t for t in hb_t if t < w0] or [w0]); mg = 0

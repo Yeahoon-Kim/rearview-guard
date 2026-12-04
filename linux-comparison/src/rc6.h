@@ -1,5 +1,5 @@
-/* v6linux 공용 헤더(게스트 안에서 도는 C6 시험 구성요소). v5linux/rc_common.h·rc5.h에서 파생: 프레임 형식·우선순위·신선 기준·R 메시지는 같다.
- * 다른 점: 파일 시스템 부분 없음, 카메라 원천이 둘(소켓 L-user / /dev/rccam0 L-kernel), ctl은 /dev/shm 파일 mmap, 호스트 설정은 커널 명령줄(rc.*)에서 읽는다. */
+/* Common header for the Linux C6 test components that run inside the guest. Derived from the earlier common headers: frame format, priorities, freshness criterion and R message are the same.
+ * Differences: no file-system part, two camera sources (socket for L-user, /dev/rccam0 for L-kernel), ctl is an mmap of a /dev/shm file, host settings come from the kernel command line (rc.*). */
 #ifndef RC6_H
 #define RC6_H
 #define _GNU_SOURCE
@@ -32,7 +32,7 @@
 #define FRESH_NS 200000000LL
 #define PROBE_PERIOD_NS 100000000LL
 #define STALL_NS 300000000LL
-#define HOLD_NS 12000000000LL          /* v5는 2.5 s. 재부팅·복구가 길어도 기어 R이 유지되는 것으로 모사하려고 12 s(SPEC 참고) */
+#define HOLD_NS 12000000000LL          /* 2.5 s in the QNX tests; 12 s here so that gear R is still held when a reboot or recovery takes long */
 #define PORT_R 7801
 #define PORT_HB 7830
 #define PORT_GO 7831
@@ -44,7 +44,7 @@
 #define CAM_DEV "/dev/rccam0"
 #define CTL_PATH "/dev/shm/rc6_ctl"
 
-typedef struct { uint32_t magic, seq; int64_t t_cap; uint32_t w, h; } frame_hdr_t;   /* 24 B, 뒤에 픽셀 (모듈의 struct hdr와 동일) */
+typedef struct { uint32_t magic, seq; int64_t t_cap; uint32_t w, h; } frame_hdr_t;   /* 24 B, pixels follow (same as struct hdr in the module) */
 #define FRAME_TOTAL (sizeof(frame_hdr_t) + FRAME_BYTES)
 typedef struct { uint32_t magic, id; int64_t t_sent; } rmsg_t;
 typedef struct { uint32_t magic, flags, rid, seq; int64_t t_cap, t_rsent, t_rrecv, t_send; uint32_t stale_skipped, pad; } pkt_hdr_t;
@@ -72,7 +72,7 @@ static ctl6_t *map_ctl(int create) {
     if (c == MAP_FAILED) { perror("mmap ctl"); exit(1); }
     close(fd); return c;
 }
-/* 커널 명령줄에서 rc.<key>=<value> 읽기 */
+/* read rc.<key>=<value> from the kernel command line */
 static int cmdline_get(const char *key, char *out, size_t n) {
     char buf[4096]; buf[0] = ' '; int fd = open("/proc/cmdline", O_RDONLY); if (fd < 0) return 0;
     ssize_t r = read(fd, buf + 1, sizeof(buf) - 2); close(fd); if (r <= 0) return 0; buf[r + 1] = 0;
@@ -87,7 +87,7 @@ static void host_addr(struct sockaddr_in *a, int port) {
     char ip[32] = "10.0.2.2"; cmdline_get("rc.host", ip, sizeof(ip));
     memset(a, 0, sizeof(*a)); a->sin_family = AF_INET; a->sin_port = htons(port); inet_pton(AF_INET, ip, &a->sin_addr);
 }
-/* 이벤트: 호스트 UDP(frame port+2)와 콘솔로 동시에. 형식 "EV <name> <guest_mono_ns> <key=val...>" */
+/* events: sent to host UDP (frame port+2) and the console at once. Format "EV <name> <guest_mono_ns> <key=val...>" */
 static int ev_sock = -1; static struct sockaddr_in ev_to;
 static void ev_send(const char *name, const char *fmt, ...) {
     if (ev_sock < 0) { ev_sock = socket(AF_INET, SOCK_DGRAM, 0); host_addr(&ev_to, host_frame_port() + 2); }

@@ -1,14 +1,14 @@
-/* rc6_sup(우선순위 50): 감시기. 사용: rc6_sup user|kernel <hard 0|1>
- * 공통(QNX/v5와 같은 기준): 카메라 프로브 100 ms 주기, 마지막 "좋은" 프로브 후 300 ms가 지나면 정지 판정(stall). 좋은 프로브 = 읽기가 돌아왔고 프레임 나이 <= 200 ms.
- * 프로세스(view, cam)가 죽으면 즉시 재시작(waitpid).
- * user  : 정지 판정 -> cam에 SIGKILL -> 재시작(주 루프가 처리).
- * kernel: 정지 판정 -> (복구 스레드) view SIGKILL -> delete_module(rccam, O_NONBLOCK) -> finit_module -> view 재시작. 단계마다 제한 시간이 있고 실패하면 1 s 뒤 재시도.
- *         (드라이버 프로세스를 죽였다 살리는 것에 대응하는 Linux의 최선 수단: 모듈 재적재)
-* hard=2: hard=1에 더해, 모듈 재적재(복구)가 실패하면 감시기가 즉시 재부팅(sysrq b). 추가 변형(Lk_hard2).
- * hard=1: /dev/watchdog(QEMU i6300esb)를 100 ms마다 먹이되 stall일 때는 먹이지 않는다(건강 연동 먹이). */
+/* rc6_sup (priority 50): supervisor. Usage: rc6_sup user|kernel <hard 0|1>
+ * Common (same criteria as QNX): camera probe every 100 ms; stall decision 300 ms after the last "good" probe. Good probe = the read returned and frame age <= 200 ms.
+ * A process (view, cam) that dies is restarted at once (waitpid).
+ * user  : stall decision -> SIGKILL cam -> restart (handled by the main loop).
+ * kernel: stall decision -> (recovery thread) SIGKILL view -> delete_module(rccam, O_NONBLOCK) -> finit_module -> restart view. Each step has a time limit; on failure retry after 1 s.
+ *         (Linux's best counterpart to killing and restarting a driver process: reloading the module)
+* hard=2: as hard=1, plus an immediate reboot (sysrq b) by the supervisor if module reload (recovery) fails. Extra variant (Lk_hard2).
+ * hard=1: feed /dev/watchdog (QEMU i6300esb) every 100 ms but not while stalled (health-linked feeding). */
 #include "rc6.h"
 #include <sys/syscall.h>
-static ctl6_t *c; static int kmode, hard, rule_seq; static uint32_t last_seq;   /* rule_seq=1: QNX와 같은 규칙(seq가 바뀌면 진행; 프레임 나이는 안 봄) */
+static ctl6_t *c; static int kmode, hard, rule_seq; static uint32_t last_seq;   /* rule_seq=1: same rule as QNX (progress = seq changed; frame age ignored) */
 static pid_t pid_cam, pid_view; static volatile pid_t helper_pid; static volatile int helper_done, helper_status;
 static volatile int64_t probe_start, probe_done; static volatile int recovering;
 static pid_t start_child(const char *path, const char *arg) {
@@ -41,7 +41,7 @@ static void *probe_thr(void *arg) {
     }
     return NULL;
 }
-static int wait_helper(int64_t timeout_ns) {   /* helper_pid의 종료를 주 루프가 기록할 때까지 기다림. 0=정상(상태0) */
+static int wait_helper(int64_t timeout_ns) {   /* wait until the main loop records the exit of helper_pid. 0 = normal (status 0) */
     int64_t end = now_ns() + timeout_ns;
     while (now_ns() < end) { if (helper_done) return helper_status == 0 ? 0 : 1; sleep_ns(2000000); }
     return -1;

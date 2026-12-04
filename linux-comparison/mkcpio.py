@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""디렉터리를 newc cpio(gzip)로 묶는다(cpio 명령이 없는 WSL용). 사용: mkcpio.py <rootdir> <out.cpio.gz>"""
+"""Pack a directory into a newc cpio (gzip) for WSL without the cpio command. Usage: mkcpio.py <rootdir> <out.cpio.gz>"""
 import os, sys, gzip, stat
 root, out = sys.argv[1], sys.argv[2]
 buf = bytearray(); ino = 1

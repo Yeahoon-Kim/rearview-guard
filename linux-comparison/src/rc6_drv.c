@@ -1,6 +1,6 @@
-/* rc6_drv(우선순위 60): 게스트 안 진행자. 호스트가 보내는 "GO <rid> <cond> <d_ms>"를 받으면 에피소드를 한 번 실행한다:
- *  스택이 안정(sup이 첫 좋은 프로브 후 1.0 s 경과)하면 K에 결함 주입, K+d에 R 1회 송신(기어 R 12 s 유지), R+3.0 s에 END 이벤트(생존 상태).
- * GO가 없으면(재부팅한 새 부팅) 아무것도 안 한다. 이벤트는 호스트 UDP와 콘솔로 나간다. */
+/* rc6_drv (priority 60): in-guest harness. On receiving "GO <rid> <cond> <d_ms>" from the host it runs one episode:
+ *  once the stack is stable (1.0 s after the supervisor's first good probe) inject the fault at K, send R once at K+d (gear R held 12 s), send an END event (survival state) at R+3.0 s.
+ * Without a GO (a freshly rebooted guest) it does nothing. Events go to host UDP and the console. */
 #include "rc6.h"
 static char view_state(pid_t p) {
     if (p <= 0) return 'X';
@@ -27,7 +27,7 @@ int main(void) {
     if (kmode) { sysfd = open("/sys/class/misc/rccam0/fault", O_WRONLY); if (sysfd < 0) perror("open fault"); }
     else { us = socket(AF_UNIX, SOCK_DGRAM, 0); memset(&cam, 0, sizeof(cam)); cam.sun_family = AF_UNIX; strcpy(cam.sun_path, CAM_SOCK); cmd[1] = cond[0] == 'c' ? 'c' : cond[0] == 's' ? 's' : 'b'; }
     int rs = socket(AF_INET, SOCK_DGRAM, 0); struct sockaddr_in ra; memset(&ra, 0, sizeof(ra)); ra.sin_family = AF_INET; ra.sin_port = htons(PORT_R); ra.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    ev_send("K", "rid=%u cond=%s d_ms=%d", rid, cond, d_ms);       /* K 직전에 호스트로 알림 */
+    ev_send("K", "rid=%u cond=%s d_ms=%d", rid, cond, d_ms);       /* notify the host just before K */
     int64_t t_K = now_ns();
     if (kmode) { if (write(sysfd, cond, strlen(cond)) < 0) perror("write fault"); }
     else if (sendto(us, cmd, 2, 0, (struct sockaddr *)&cam, sizeof(cam)) < 0) perror("send fault");

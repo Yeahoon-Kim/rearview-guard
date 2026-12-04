@@ -11,6 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HDR = struct.Struct('<4I4q4I')       # magic kind rid seq t_cap t_rsent t_rrecv t_send flags reason aux pad
 PMAGIC = 0x52475031
 W, H = 256, 192
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scene import expected_scene
 K_FRAME, K_WARN, K_STATE, K_EVENT = 1, 2, 3, 4
 REASON = {1: 'no camera data (driver dead or blocked)', 2: 'camera frames stale / frozen', 3: 'camera frames invalid (black or corrupt)'}
 
@@ -93,6 +96,7 @@ class Web(BaseHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--udp-port', type=int, default=7830); ap.add_argument('--http-port', type=int, default=7831)
     ap.add_argument('--csv'); ap.add_argument('--text', action='store_true', help='print events and state changes'); ap.add_argument('--seconds', type=float, default=0)
+    ap.add_argument('--video', action='store_true', help='camera source is a video file (RG_CAM=raw:...): only check that frames are not uniform')
     a = ap.parse_args()
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8 << 20)
     s.bind(('0.0.0.0', a.udp_port)); s.settimeout(0.3)
@@ -118,7 +122,7 @@ def main():
                 with S.lock:
                     if kind == K_FRAME:
                         pix = d[HDR.size:]
-                        ok = len(pix) == W * H and pix == expected(seq); pok = int(ok)
+                        ok = len(pix) == W * H and (pix == expected(seq) or pix == expected_scene(seq) or (a.video and max(pix) - min(pix) >= 8)); pok = int(ok)
                         S.frame, S.frame_t, S.frame_seq, S.rid = pix, now, seq, rid
                         if S.engaged and S.first_ms is None: S.first_ms = (now - S.eng_t) * 1000
                     elif kind == K_WARN:

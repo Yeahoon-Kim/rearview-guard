@@ -8,6 +8,7 @@ Question: is the 2.0 s picture kept when the **camera driver itself** has a bug,
 | **Linux user-space driver** (daemon) | 100% | 100% | 100% | - |
 | **Linux kernel-module driver, default settings** | 100% | **0%** | **0%** | 0% (host reset needed) |
 | **Linux kernel-module driver, hardened** (panic on oops/lockup, hardware watchdog, auto-reboot) | 100% | **90.0%** | **88.9%** | 90.0% |
+| **Linux kernel-module driver, best effort `Lk_best`** (hardened + core pinning + immediate forced reboot on stall; supplementary, not pre-registered) | 100% | 96.7% | 100% | 100% |
 
 Entries = share of gear-R events that got a fresh valid picture within 2.0 s; n = 90 per cell (30 episodes x 3 repetitions), R arrives at a random time 0.2 to 3.0 s after the fault.
 

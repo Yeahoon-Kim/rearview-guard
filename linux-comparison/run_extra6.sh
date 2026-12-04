@@ -1,6 +1,6 @@
 #!/bin/bash
-# 추가 시험(사전 등록 아님, 본 결과를 대체하지 않음): ① seq 규칙 감시기(QNX와 같은 진행 판정) -> results_v6linux/seqrule/
-# ② Lk_hard2 ③ 느린 부팅(+3 s) 민감도 ④ 기본 설정 장시간 관찰 -> results_v6linux/long/
+# Extra tests (not pre-registered, they do not replace the main results): (1) seq-rule supervisor (same progress decision as QNX) -> results_v6linux/seqrule/
+# (2) Lk_hard2 (3) slow boot (+3 s) sensitivity (4) long observation with default settings -> results_v6linux/long/
 D=$(cd "$(dirname "$0")" && pwd); R=$D/../results_v6linux; S=$R/seqrule; mkdir -p $S $R/long
 jobs=()
 for rep in 1 2 3; do for f in crash spin block; do jobs+=("$S Luser $f $rep --rule 1"); done; done

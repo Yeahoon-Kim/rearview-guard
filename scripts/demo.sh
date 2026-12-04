@@ -7,7 +7,7 @@ source "$(dirname "$0")/env.sh"
 P=${DEMO_PAUSE:-4}
 step() { echo; echo "=== $*"; }
 ctl() { vm_ssh "$RG_REMOTE/rg_ctl $*"; }
-start_stack() { vm_ssh "slay -9 -f supervisor gear_svc cam_drv rear_view infotainment 2>/dev/null; sleep 0.5; nohup $RG_REMOTE/supervisor $1 0 $RG_HOST_IP </dev/null >/dev/null 2>&1 & sleep 1.5; exit 0"; }
+start_stack() { vm_ssh "slay -9 -f supervisor gear_svc cam_drv rear_view infotainment 2>/dev/null; sleep 0.5; RG_CAM=${RG_CAM:-default} nohup $RG_REMOTE/supervisor $1 0 $RG_HOST_IP </dev/null >/dev/null 2>&1 & sleep 1.5; exit 0"; }
 python3 "$RG_DIR/host/viewer.py" --text & V=$!
 trap 'kill $V 2>/dev/null; bash "$RG_DIR/scripts/stackstop.sh" >/dev/null 2>&1' EXIT
 sleep 1

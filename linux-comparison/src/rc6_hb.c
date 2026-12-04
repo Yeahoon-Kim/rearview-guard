@@ -1,4 +1,4 @@
-/* rc6_hb: 하트비트 응답기(일반 우선순위). 호스트가 보낸 8 B를 그대로 되돌리고 게스트 CLOCK_MONOTONIC 8 B를 덧붙인다. 시스템 전체 먹통 측정용. */
+/* rc6_hb: heartbeat responder (normal priority). Echoes the 8 bytes sent by the host and appends the guest CLOCK_MONOTONIC (8 bytes). Used to measure whole-system stalls. */
 #include "rc6.h"
 int main(void) {
     int s = socket(AF_INET, SOCK_DGRAM, 0); struct sockaddr_in a; memset(&a, 0, sizeof(a)); a.sin_family = AF_INET; a.sin_port = htons(PORT_HB); a.sin_addr.s_addr = htonl(INADDR_ANY);

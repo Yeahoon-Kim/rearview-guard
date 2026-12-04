@@ -1,5 +1,5 @@
 #!/bin/bash
-# 게스트 사용자 영역 프로그램(정적)과 initramfs 만들기. 선행: prep_guest_files.sh, prep_modules.sh, build_module.sh
+# Build the guest user-space programs (static) and the initramfs. Prerequisites: prep_guest_files.sh, prep_modules.sh, build_module.sh
 set -e
 D=$(cd "$(dirname "$0")" && pwd); W=${V6L_WORK:-/root/v6l}
 B=$W/rootfs; rm -rf $B; mkdir -p $B/bin $B/lib $B/proc $B/sys $B/dev $B/run $B/etc

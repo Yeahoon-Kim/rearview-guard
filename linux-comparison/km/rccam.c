@@ -1,6 +1,6 @@
-// rccam: 합성 후방카메라 드라이버(커널 모듈). /dev/rccam0 문자 장치. QNX rearcam_cam과 같은 프레임(256x192 흑백, 30 fps, 24 B 머리).
-// 결함 주입(드라이버 버그 모양): /sys/class/misc/rccam0/fault 에 crash|spin|block|irqoff 를 쓰면 캡처 작업 스레드(프로세스 문맥)가
-// 즉시 해당 버그를 실행한다. 이 모듈은 시험용 합성 결함이며 실제 드라이버 버그의 대표성은 시험 대상이 아니다.
+// rccam: synthetic rear-camera driver (kernel module), character device /dev/rccam0. Same frames as the QNX camera (256x192 gray, 30 fps, 24-byte header).
+// Fault injection (shaped like driver bugs): writing crash|spin|block|irqoff to /sys/class/misc/rccam0/fault makes the capture worker thread (process context)
+// run that bug immediately. These are synthetic test faults; how representative they are of real driver bugs is not what is being tested.
 #include <linux/module.h>
 #include <linux/miscdevice.h>
 #include <linux/fs.h>
@@ -20,15 +20,15 @@
 #define FRAME_BYTES (W * H)
 #define FMAGIC 0x46524d45u
 #define PERIOD_NS 33333333LL
-struct hdr { u32 magic, seq; s64 t_cap; u32 w, h; };   /* 24 B, 사용자 영역 frame_hdr_t와 동일 */
+struct hdr { u32 magic, seq; s64 t_cap; u32 w, h; };   /* 24 B, same as the user-space frame_hdr_t */
 #define TOTAL (sizeof(struct hdr) + FRAME_BYTES)
 enum { F_NONE, F_CRASH, F_SPIN, F_BLOCK, F_IRQOFF };
 
-static DEFINE_MUTEX(dev_lock);          /* 프레임 버퍼 보호. read()와 캡처 스레드가 공유 */
+static DEFINE_MUTEX(dev_lock);          /* protects the frame buffer; shared by read() and the capture thread */
 static u8 cur[TOTAL];
 static struct task_struct *worker;
 static int fault_req;
-static volatile int *nullp;              /* 컴파일러가 널 참조를 최적화로 없애지 못하게 */
+static volatile int *nullp;              /* keeps the compiler from optimizing the NULL dereference away */
 
 static void fill(u8 *img, u32 seq)
 {
@@ -45,19 +45,19 @@ static void fill(u8 *img, u32 seq)
 static void run_fault(int mode)
 {
 	switch (mode) {
-	case F_CRASH:                          /* 널 참조 oops. 잠금은 쥐지 않음 */
+	case F_CRASH:                          /* NULL dereference oops; no lock held */
 		pr_info("rccam: injecting CRASH\n");
 		*nullp = 1;
 		break;
-	case F_SPIN:                           /* 프로세스 문맥, 선점 불가 무한 루프(인터럽트는 켜져 있음) */
+	case F_SPIN:                           /* process context, non-preemptible endless loop (interrupts stay on) */
 		pr_info("rccam: injecting SPIN\n");
 		preempt_disable();
 		for (;;) cpu_relax();
-	case F_BLOCK:                          /* 장치 잠금을 쥔 채 영구 대기(D 상태) */
+	case F_BLOCK:                          /* wait forever holding the device lock (D state) */
 		pr_info("rccam: injecting BLOCK\n");
 		mutex_lock(&dev_lock);
 		for (;;) { set_current_state(TASK_UNINTERRUPTIBLE); schedule(); }
-	case F_IRQOFF:                         /* 인터럽트 끄고 무한 루프 */
+	case F_IRQOFF:                         /* endless loop with interrupts off */
 		pr_info("rccam: injecting IRQOFF\n");
 		local_irq_disable();
 		for (;;) cpu_relax();
@@ -97,7 +97,7 @@ static int worker_fn(void *arg)
 static ssize_t rc_read(struct file *f, char __user *ub, size_t n, loff_t *off)
 {
 	if (n < TOTAL) return -EINVAL;
-	mutex_lock(&dev_lock);                 /* 일반 mutex_lock: 잠금이 영구히 쥐어지면 D 상태로 막힘 */
+	mutex_lock(&dev_lock);                 /* plain mutex_lock: blocks in D state if the lock is held forever */
 	if (copy_to_user(ub, cur, TOTAL)) { mutex_unlock(&dev_lock); return -EFAULT; }
 	mutex_unlock(&dev_lock);
 	return TOTAL;
@@ -128,7 +128,7 @@ static int __init rc_init(void)
 	if (r) { misc_deregister(&mdev); return r; }
 	worker = kthread_run(worker_fn, NULL, "rccam_cap");
 	if (IS_ERR(worker)) { r = PTR_ERR(worker); worker = NULL; device_remove_file(mdev.this_device, &dev_attr_fault); misc_deregister(&mdev); return r; }
-	get_task_struct(worker);               /* 스레드가 oops로 죽어도 task_struct는 남겨 두어 exit에서 상태를 볼 수 있게 */
+	get_task_struct(worker);               /* keep task_struct even if the thread dies from the oops, so exit can inspect its state */
 	return 0;
 }
 static void __exit rc_exit(void)
@@ -136,7 +136,7 @@ static void __exit rc_exit(void)
 	device_remove_file(mdev.this_device, &dev_attr_fault);
 	misc_deregister(&mdev);
 	if (worker) {
-		if (!READ_ONCE(worker->exit_state)) kthread_stop(worker);   /* 스핀/블록 중이면 여기서 영원히 기다린다(실제 Linux 동작) */
+		if (!READ_ONCE(worker->exit_state)) kthread_stop(worker);   /* if it is spinning/blocked this waits forever (real Linux behaviour) */
 		put_task_struct(worker);
 	}
 }

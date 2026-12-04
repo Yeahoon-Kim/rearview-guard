@@ -10,7 +10,7 @@ Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** 
 - fault-injection tools and a bench compare it with a **monolithic baseline** where the rear view lives inside the infotainment process.
 
 ## The claim (and what we do not claim)
-> Even when the infotainment software or a camera driver misbehaves, QNX keeps the rear-camera 2.0 s requirement because the driver is a process and is isolated and recovered like one. Linux can also be built that way (user-space driver: 100% in our test) but that needs a separate design; with the driver **inside the Linux kernel**, a spin or lock bug stops the picture (default settings: 0% of events get a picture in time; our hardened settings: about 90% get one, about 10% fail; a configuration-dependent value).
+> Even when the infotainment software or a camera driver misbehaves, QNX keeps the rear-camera 2.0 s requirement because the driver is a process and is isolated and recovered like one. Linux can also be built that way (user-space driver: 100% in our test; a hardened kernel-module driver can pass too) but that needs a separate design; with the driver **inside the Linux kernel** at default settings, a spin or lock bug stops the picture (0% of events get a picture in time).
 
 We do **not** claim that Linux cannot do it, that this is certified or compliant with FMVSS 111, that any recalled vehicle used QNX or any particular OS (no recall document names the OS), or that the monolithic baseline is any manufacturer's real software (it is our model of how the recall descriptions read).
 
@@ -60,15 +60,27 @@ C4 verdict (latched faults, every episode, all four checks): PASS
 
 Reading: every latched fault gave the warning in 223 to 265 ms (limit 500 ms), with **0 stale frames, 0 bad frames, 0 repeated frames sent** (checked on the host against the exact synthetic image) and no false warning on the healthy control. In the self-healing rows a driver crash is recovered in about 40 ms without any warning, and a frozen driver is detected and restarted in about 0.38 s, during which the warning is shown. The criterion was not changed after seeing results. Note: the three repetitions ran on the shared VM in separate sessions; one earlier repetition set was discarded and re-run after a code fix (the camera driver now refuses reads before its first frame, the gear service reports the gear state to the display itself), so all numbers here come from the final code.
 
-### 3. Where does the driver live? QNX vs. Linux (details: `docs/linux_comparison.md`)
-Share of events with a fresh valid picture within 2.0 s (n = 90 per cell):
+### 3. Where does the driver live? Linux kernel module (default) vs. QNX user-space driver (details: `docs/linux_comparison.md`)
+Share of events with a fresh valid picture within 2.0 s (n = 90 per cell; R arrives 0.2 to 3.0 s after the fault):
 
-| Configuration | crash | spin | block |
+| Driver placement and OS | crash | spin (endless loop) | block (lock held forever) |
 |---|---|---|---|
-| QNX, user-space resource-manager driver | 100% | 100% | 100% |
-| Linux, user-space driver daemon | 100% | 100% | 100% |
-| Linux, kernel-module driver, default settings | 100% | 0% | 0% |
-| Linux, kernel-module driver, hardened (panic + hardware watchdog + auto reboot) | 100% | 90.0% | 88.9% |
+| **Linux, driver as a kernel module, default settings** | 100% | **0%** | **0%** |
+| **QNX, driver as a user-space process (resource manager)** | 100% | **100%** | **100%** |
+
+**Linux can also pass:** with the driver as a user-space daemon it reaches 100% on all three, and a kernel-module driver can be brought to a pass with hardening. Both need a deliberate separate design (user-space driver plus supervisor, or panic/watchdog/reboot tuning and core pinning); on QNX this isolation is simply how every driver already runs. We do not claim that Linux cannot do it.
+
+<details><summary>Appendix: other Linux configurations (same fault injection, same thresholds)</summary>
+
+| Linux configuration | crash | spin | block | irqoff (no QNX counterpart) |
+|---|---|---|---|---|
+| user-space driver daemon (control) | 100% | 100% | 100% | - |
+| kernel module, default | 100% | 0% | 0% | 0% (host reset needed) |
+| kernel module, hardened (panic on oops/lockup, hardware watchdog, auto reboot) - registered | 100% | 90.0% | 88.9% | 90.0% |
+| kernel module, best effort `Lk_best` (hardened + supervisor and driver thread pinned to different cores + immediate forced reboot on stall) - **supplementary, not pre-registered** | 100% | 96.7% | 100% | 100% |
+
+Failures of the hardened and best-effort kernel-module configurations are events where R arrived while the guest was still rebooting (about 1 to 1.7 s in our VM, which boots faster than a real head unit; with +3 s start-up the hardened configuration fell to 0 to 3%, `Lk_best` not tested). The two hardening variants were designed by us and favour Linux (core pinning, fast reboot machine type).
+</details>
 
 ## How it is built
 See `docs/architecture.md`. Short version:
@@ -92,10 +104,12 @@ make test                            # 2 min pass/fail check
 make bench                           # isolated vs monolithic table
 make c4                              # stale-picture/warning matrix (about 90 min)
 ```
+Camera source options (`RG_CAM`, default = the plain synthetic square used for all measurements): `RG_CAM=scene make demo` shows a synthetic reversing scene (guide lines, an obstacle that approaches, frame number and time stamped on every frame, so a frozen picture is visible at a glance); `RG_CAM=raw:/data/home/root/rg/clip.raw` plays a real video converted by `scripts/video_to_raw.sh clip.mp4` (needs ffmpeg; run the viewer with `--video`; no video is included in this repository). Frame size, 30 fps and the freshness rules are identical for all sources; the pre-registered tests were measured with the default source and the scene source was re-checked with a short C4 run (all frames verified, warnings 235-251 ms).
+
 Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|crash`, `cam crash|spin|block|freeze|black|corrupt|clear`, `latch on|off`, `status`.
 
 ## Reading the numbers carefully
-- The Linux "about 90%" is the share of events that **did** get a picture within 2.0 s under *our* hardened configuration (about 10% failed). It depends on that configuration, the fault shapes, and our watchdog design; we did not try pinning the supervisor to another core or an immediate forced reboot as the only recovery for every case. A better Linux hardening could score higher. It applies to spin/block/irqoff, not to crash (100% everywhere).
+- The hardened and best-effort Linux numbers (about 90% and 96.7%, appendix) are the share of events that **did** get a picture within 2.0 s under *our* configurations; they depend on those configurations, the fault shapes and the (fast) guest reboot. A different or better Linux hardening may score differently, and we do not claim a Linux ceiling. They apply to spin/block/irqoff, not to crash (100% everywhere).
 - "0 stale frames sent" is an effect of the freshness filter, which both our isolated rear view and the monolithic model use. It shows the filter works, not that isolation prevents stale frames. The warning path is what the isolated structure adds.
 - The isolated structure's ~0 ms time-to-picture (also after a slow head-unit start) follows from how it is configured (staged start, rear view independent of the head unit); it is a consequence of the design, not a QNX speed result.
 - The QNX driver-fault 100% is only weakly discriminating: recovery takes about 0.3 s, so in the main runs only a few gear-R events arrived before recovery; a narrower-timing supplementary run (not pre-registered) had all such events within 137 ms.
@@ -318,6 +332,9 @@ rear_view
 rg_ctl
 rg_test
 supervisor, untested), real hardware, real camera.
+
+## License
+MIT (see `LICENSE`). The QNX SDP is not included and is licensed separately.
 
 ## Repository layout
 `src/` QNX C sources | `host/` viewer and analysis (Python) | `scripts/` build, VM, demo, tests | `docs/` architecture, install, Linux comparison | `linux-comparison/` Linux-side research harness | `results/` measurement outputs.

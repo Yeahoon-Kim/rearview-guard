@@ -1,6 +1,6 @@
-/* rc6_view(우선순위 40): v5linux/rc5_view.c와 같은 논리(R 수신 -> 신선한 프레임 -> 호스트 UDP). 로그 변형 없음.
- * 사용: rc6_view sock|dev   (sock = L-user 데몬 소켓, 50 ms 수신 제한 / dev = L-kernel /dev/rccam0 read(), 제한 없음)
- * 다른 점(v5): 기어 R 유지 12 s, 호스트가 재부팅 뒤 보내는 R(t_sent=0)도 받는다(그때 gear를 ctl에 기록). */
+/* rc6_view (priority 40): same logic as the QNX rear view (R received -> fresh frame -> host UDP). No log variant.
+ * Usage: rc6_view sock|dev   (sock = L-user daemon socket with a 50 ms receive limit / dev = L-kernel /dev/rccam0 read(), no limit)
+ * Differences from the earlier version: gear R is held 12 s; also accepts the R (t_sent=0) the host sends after a reboot (then records the gear in ctl). */
 #include "rc6.h"
 typedef struct { int fd_cam, devmode, sock_out; struct sockaddr_in host;
     uint8_t buf[sizeof(frame_hdr_t) + FRAME_BYTES]; uint8_t pkt[sizeof(pkt_hdr_t) + FRAME_BYTES]; } V;
@@ -18,7 +18,7 @@ static int read_fresh(V *v, frame_hdr_t *out, int64_t give_up, uint32_t *stale) 
         if (v->devmode) {
             if (v->fd_cam < 0) v->fd_cam = open(CAM_DEV, O_RDONLY);
             if (v->fd_cam < 0) { sleep_ns(2000000); continue; }
-            r = read(v->fd_cam, v->buf, FRAME_TOTAL);                 /* 막히면 여기서 막힌다(D 상태 가능) */
+            r = read(v->fd_cam, v->buf, FRAME_TOTAL);                 /* if the driver hangs, this blocks here (possibly in D state) */
         } else {
             if (v->fd_cam < 0) v->fd_cam = cam_open_sock();
             if (v->fd_cam < 0) { sleep_ns(2000000); continue; }
@@ -49,7 +49,7 @@ int main(int argc, char **argv) {
     int sb = 1 << 20; setsockopt(v->sock_out, SOL_SOCKET, SO_SNDBUF, &sb, sizeof(sb));
     host_addr(&v->host, host_frame_port());
     int s = open_r_socket(); uint32_t last_id = 0;
-    int pending = (c->gear_id && now_ns() < c->gear_until);   /* 다시 뜬 view: 기어가 아직 R이면 그 R을 처리 */
+    int pending = (c->gear_id && now_ns() < c->gear_until);   /* restarted view: if the gear is still R, handle that R */
     rmsg_t pm; pm.magic = RMAGIC; pm.id = c->gear_id; pm.t_sent = c->gear_t_sent;
     for (;;) {
         rmsg_t m;
@@ -57,7 +57,7 @@ int main(int argc, char **argv) {
         else if (recvfrom(s, &m, sizeof(m), 0, NULL, NULL) != (ssize_t)sizeof(m) || m.magic != RMAGIC) continue;
         if (m.id == last_id) continue;
         last_id = m.id; int64_t t_recv = now_ns();
-        if (m.t_sent == 0) { c->gear_t_sent = 0; c->gear_id = m.id; c->gear_until = t_recv + HOLD_NS; }   /* 호스트가 보낸 R: 이 부팅에서 기어 상태로 기록 */
+        if (m.t_sent == 0) { c->gear_t_sent = 0; c->gear_id = m.id; c->gear_until = t_recv + HOLD_NS; }   /* R sent by the host: record it as the gear state of this boot */
         int64_t t_start = now_ns(), give_up = t_start + 10000000000LL;
         uint32_t sent = 0, last_seq = 0, stale = 0;
         for (;;) {

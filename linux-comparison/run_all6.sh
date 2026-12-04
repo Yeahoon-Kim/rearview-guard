@@ -1,6 +1,6 @@
 #!/bin/bash
-# 전체 실행(WSL root). 반복(rep)을 바깥 루프로 돌려 시간 순서를 섞고, 2개 레인(QEMU 2대 동시)이 번갈아 작업을 가져간다.
-# 사용: bash run_all6.sh [main|extra]   main = Luser/Lk_def/Lk_hard, extra = Lk_hard2
+# Full run (WSL root). Repetitions are the outer loop to mix time order; two lanes (two QEMU guests at once) take jobs in turn.
+# Usage: bash run_all6.sh [main|extra]   main = Luser/Lk_def/Lk_hard, extra = Lk_hard2
 D=$(cd "$(dirname "$0")" && pwd); OUT=$D/../results_v6linux; mkdir -p $OUT
 SET=${1:-main}; N=${N:-30}; REPS=${REPS:-"1 2 3"}
 jobs=()

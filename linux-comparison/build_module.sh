@@ -1,5 +1,5 @@
 #!/bin/bash
-# 커널 모듈 빌드: 소스를 WSL 로컬 디스크로 복사해 게스트 커널 헤더(prep_guest_files.sh로 푼 것)에 맞춰 빌드.
+# Build the kernel module: copy the source to the WSL local disk and build against the guest kernel headers (unpacked by prep_guest_files.sh).
 set -e
 D=$(cd "$(dirname "$0")" && pwd); W=${V6L_WORK:-/root/v6l}
 rm -rf $W/km; mkdir -p $W/km; cp $D/km/rccam.c $D/km/Makefile $W/km/

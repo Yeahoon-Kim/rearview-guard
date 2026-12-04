@@ -7,12 +7,16 @@
 #include <sys/dispatch.h>
 #include <sys/iofunc.h>
 #include "rg.h"
+#include "scene.h"
 
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static uint8_t cur[FRAME_BYTES];
 static frame_hdr_t curh;
 static volatile int f_freeze, f_black, f_corrupt;
 static ctl_t *C;
+static int src_mode;                  /* 0 default, 1 scene, 2 raw video file (see scene.h) */
+static uint8_t *raw_buf; static int raw_n;
+static uint8_t base_img[FRAME_BYTES];
 
 static void *synth(void *arg) {
     (void)arg;
@@ -26,6 +30,9 @@ static void *synth(void *arg) {
         int64_t t = now_ns();
         seq++;
         int bx = (int)((seq * 4) % (W - 40)), by = 76 + (int)((seq / 3) % 40);
+        if (src_mode == 1) { memcpy(img, base_img, FRAME_BYTES); scene_dynamic(img, seq); stamp(img, seq); }
+        else if (src_mode == 2) { memcpy(img, raw_buf + (size_t)(seq % raw_n) * FRAME_BYTES, FRAME_BYTES); stamp(img, seq); }
+        else
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++) {
                 uint8_t p = (uint8_t)(40 + (x * 60) / W + (y * 40) / H);
@@ -89,6 +96,15 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
 int main(void) {
     set_rr(45);
     C = map_ctl(0);
+    const char *cs = getenv("RG_CAM");
+    if (cs && !strcmp(cs, "scene")) { src_mode = 1; scene_base(base_img); }
+    else if (cs && !strncmp(cs, "raw:", 4)) {
+        FILE *f = fopen(cs + 4, "rb"); if (!f) { perror("RG_CAM raw file"); return 1; }
+        fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET); raw_n = (int)(sz / FRAME_BYTES);
+        if (raw_n < 1) { fprintf(stderr, "raw file has no complete 256x192 frame\n"); return 1; }
+        raw_buf = malloc((size_t)raw_n * FRAME_BYTES); if (!raw_buf || fread(raw_buf, FRAME_BYTES, raw_n, f) != (size_t)raw_n) { perror("read raw"); return 1; }
+        fclose(f); src_mode = 2;
+    }
     dispatch_t *dpp = dispatch_create();
     resmgr_attr_t ra; resmgr_connect_funcs_t cf; resmgr_io_funcs_t iof; iofunc_attr_t attr;
     memset(&ra, 0, sizeof(ra)); ra.nparts_max = 1; ra.msg_max_size = 512;

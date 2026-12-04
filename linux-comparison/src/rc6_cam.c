@@ -1,6 +1,6 @@
-/* rc6_cam(L-user, 우선순위 45): 사용자 영역 카메라 데몬. v5linux/rearcam_cam.c와 같은 30 fps 합성·유닉스 데이터그램 소켓 응답.
- * 결함 주입: 'F'+모드 문자 데이터그램을 받으면 요청 처리 스레드(주 스레드)가 즉시 버그를 실행한다
- *   c=널 참조(SIGSEGV로 프로세스 종료), s=무한 루프(사용자 영역, 선점 가능), b=프레임 잠금을 쥔 채 영구 대기. */
+/* rc6_cam (L-user, priority 45): user-space camera daemon. Same 30 fps synthesis as the QNX camera; answers over a unix datagram socket.
+ * Fault injection: on receiving a datagram 'F'+mode character, the request-handling (main) thread runs the bug immediately
+ *   c = NULL dereference (process dies by SIGSEGV), s = endless loop (user space, preemptible), b = wait forever holding the frame lock. */
 #include "rc6.h"
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static uint8_t cur[FRAME_BYTES]; static frame_hdr_t curh;

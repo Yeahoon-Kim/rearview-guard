@@ -1,5 +1,5 @@
 #!/bin/bash
-# linux-modules deb(약 170 MB)를 받아 필요한 모듈(softdog, i6300esb)만 꺼낸다. 나머지는 버린다.
+# Download the linux-modules deb (about 170 MB) and extract only the needed modules (softdog, i6300esb). The rest is discarded.
 set -e
 W=${V6L_WORK:-/root/v6l}
 mkdir -p $W/mod; cd $W/mod
