@@ -1,0 +1,122 @@
+CFG test=c4 fault=dead timing=B n=30 seed=207 fresh_ms=200 warn_after_ms=250 probe_ms=100 stall_ms=300
+R 1 7160754875022 dead B ep=1
+K 1 dead B 7161555831539 healthy=1 write=0
+D 1 7163057006884
+EP 1 dead B K=7161555831539 R=7160754718904 d=800000000 healthy=1 detect=0 kill=0 death=7161556370746 restarts_cam=2 view_alive=1
+R 2 7164288133042 dead B ep=2
+K 2 dead B 7165088847545 healthy=1 write=0
+D 2 7166590065081
+EP 2 dead B K=7165088847545 R=7164287807305 d=800000000 healthy=1 detect=0 kill=0 death=7165089595367 restarts_cam=3 view_alive=1
+R 3 7167826923506 dead B ep=3
+K 3 dead B 7168627869566 healthy=1 write=0
+D 3 7170129727675
+EP 3 dead B K=7168627869566 R=7167826741294 d=800000000 healthy=1 detect=0 kill=0 death=7168628574069 restarts_cam=4 view_alive=1
+R 4 7171360816110 dead B ep=4
+K 4 dead B 7172161758035 healthy=1 write=0
+D 4 7173662818885
+EP 4 dead B K=7172161758035 R=7171360737322 d=800000000 healthy=1 detect=0 kill=0 death=7172162356349 restarts_cam=5 view_alive=1
+R 5 7174893983918 dead B ep=5
+K 5 dead B 7175694807453 healthy=1 write=0
+D 5 7177196181188
+EP 5 dead B K=7175694807453 R=7174893778642 d=800000000 healthy=1 detect=0 kill=0 death=7175695297038 restarts_cam=6 view_alive=1
+R 6 7178426962317 dead B ep=6
+K 6 dead B 7179227838052 healthy=1 write=0
+D 6 7180728918988
+EP 6 dead B K=7179227838052 R=7178426738614 d=800000000 healthy=1 detect=0 kill=0 death=7179228836632 restarts_cam=7 view_alive=1
+R 7 7181966123825 dead B ep=7
+K 7 dead B 7182766748583 healthy=1 write=0
+D 7 7184267884709
+EP 7 dead B K=7182766748583 R=7181965924421 d=800000000 healthy=1 detect=0 kill=0 death=7182767306058 restarts_cam=8 view_alive=1
+R 8 7185499369314 dead B ep=8
+K 8 dead B 7186299814009 healthy=1 write=0
+D 8 7187800931735
+EP 8 dead B K=7186299814009 R=7185498808538 d=800000000 healthy=1 detect=0 kill=0 death=7186300313325 restarts_cam=9 view_alive=1
+R 9 7189032186040 dead B ep=9
+K 9 dead B 7189832770934 healthy=1 write=0
+D 9 7191334208494
+EP 9 dead B K=7189832770934 R=7189031829629 d=800000000 healthy=1 detect=0 kill=0 death=7189833410236 restarts_cam=10 view_alive=1
+R 10 7192571003179 dead B ep=10
+K 10 dead B 7193371841184 healthy=1 write=0
+D 10 7194872863942
+EP 10 dead B K=7193371841184 R=7192570836454 d=800000000 healthy=1 detect=0 kill=0 death=7193372585839 restarts_cam=11 view_alive=1
+R 11 7196103868196 dead B ep=11
+K 11 dead B 7196904775665 healthy=1 write=0
+D 11 7198405924105
+EP 11 dead B K=7196904775665 R=7196103763244 d=800000000 healthy=1 detect=0 kill=0 death=7196905359134 restarts_cam=12 view_alive=1
+R 12 7199636925448 dead B ep=12
+K 12 dead B 7200438183160 healthy=1 write=0
+D 12 7201938941917
+EP 12 dead B K=7200438183160 R=7199636760729 d=800000000 healthy=1 detect=0 kill=0 death=7200439435928 restarts_cam=13 view_alive=1
+R 13 7203175887544 dead B ep=13
+K 13 dead B 7203976779591 healthy=1 write=0
+D 13 7205477779325
+EP 13 dead B K=7203976779591 R=7203175785150 d=800000000 healthy=1 detect=0 kill=0 death=7203977382304 restarts_cam=14 view_alive=1
+R 14 7206709127717 dead B ep=14
+K 14 dead B 7207509776173 healthy=1 write=0
+D 14 7209010970299
+EP 14 dead B K=7207509776173 R=7206708885347 d=800000000 healthy=1 detect=0 kill=0 death=7207510365817 restarts_cam=15 view_alive=1
+R 15 7210242168869 dead B ep=15
+K 15 dead B 7211043137903 healthy=1 write=0
+D 15 7212543960290
+EP 15 dead B K=7211043137903 R=7210241867273 d=800000000 healthy=1 detect=0 kill=0 death=7211046036908 restarts_cam=16 view_alive=1
+R 16 7213780948523 dead B ep=16
+K 16 dead B 7214581754919 healthy=1 write=0
+D 16 7216082987004
+EP 16 dead B K=7214581754919 R=7213780784189 d=800000000 healthy=1 detect=0 kill=0 death=7214582308009 restarts_cam=17 view_alive=1
+R 17 7217320060148 dead B ep=17
+K 17 dead B 7218120855273 healthy=1 write=0
+D 17 7219621870045
+EP 17 dead B K=7218120855273 R=7217319831646 d=800000000 healthy=1 detect=0 kill=0 death=7218121456091 restarts_cam=18 view_alive=1
+R 18 7220853505367 dead B ep=18
+K 18 dead B 7221653820411 healthy=1 write=0
+D 18 7223154854490
+EP 18 dead B K=7221653820411 R=7220852851707 d=800000000 healthy=1 detect=0 kill=0 death=7221654502028 restarts_cam=19 view_alive=1
+R 19 7224386284805 dead B ep=19
+K 19 dead B 7225186811636 healthy=1 write=0
+D 19 7226687794753
+EP 19 dead B K=7225186811636 R=7224386099514 d=800000000 healthy=1 detect=0 kill=0 death=7225187341802 restarts_cam=20 view_alive=1
+R 20 7227925036703 dead B ep=20
+K 20 dead B 7228725785603 healthy=1 write=0
+D 20 7230226848366
+EP 20 dead B K=7228725785603 R=7227924769411 d=800000000 healthy=1 detect=0 kill=0 death=7228726361042 restarts_cam=21 view_alive=1
+R 21 7231457879073 dead B ep=21
+K 21 dead B 7232258800120 healthy=1 write=0
+D 21 7233759913009
+EP 21 dead B K=7232258800120 R=7231457772872 d=800000000 healthy=1 detect=0 kill=0 death=7232259400015 restarts_cam=22 view_alive=1
+R 22 7234990830473 dead B ep=22
+K 22 dead B 7235791784479 healthy=1 write=0
+D 22 7237293087035
+EP 22 dead B K=7235791784479 R=7234990729039 d=800000000 healthy=1 detect=0 kill=0 death=7235792274175 restarts_cam=23 view_alive=1
+R 23 7238530105130 dead B ep=23
+K 23 dead B 7239330774284 healthy=1 write=0
+D 23 7240832124553
+EP 23 dead B K=7239330774284 R=7238529797853 d=800000000 healthy=1 detect=0 kill=0 death=7239331409802 restarts_cam=24 view_alive=1
+R 24 7242062883600 dead B ep=24
+K 24 dead B 7242863796458 healthy=1 write=0
+D 24 7244364854476
+EP 24 dead B K=7242863796458 R=7242062725815 d=800000000 healthy=1 detect=0 kill=0 death=7242864268367 restarts_cam=25 view_alive=1
+R 25 7245595998295 dead B ep=25
+K 25 dead B 7246396734219 healthy=1 write=0
+D 25 7247897870433
+EP 25 dead B K=7246396734219 R=7245595821235 d=800000000 healthy=1 detect=0 kill=0 death=7246397332942 restarts_cam=26 view_alive=1
+R 26 7249134873496 dead B ep=26
+K 26 dead B 7249935824017 healthy=1 write=0
+D 26 7251436896434
+EP 26 dead B K=7249935824017 R=7249134776424 d=800000000 healthy=1 detect=0 kill=0 death=7249936301635 restarts_cam=27 view_alive=1
+R 27 7252668115678 dead B ep=27
+K 27 dead B 7253468751822 healthy=1 write=0
+D 27 7254969943079
+EP 27 dead B K=7253468751822 R=7252667828937 d=800000000 healthy=1 detect=0 kill=0 death=7253469271388 restarts_cam=28 view_alive=1
+R 28 7256200906896 dead B ep=28
+K 28 dead B 7257001814421 healthy=1 write=0
+D 28 7258502966440
+EP 28 dead B K=7257001814421 R=7256200813885 d=800000000 healthy=1 detect=0 kill=0 death=7257002336281 restarts_cam=29 view_alive=1
+R 29 7259739889139 dead B ep=29
+K 29 dead B 7260540786929 healthy=1 write=0
+D 29 7262041850547
+EP 29 dead B K=7260540786929 R=7259739783278 d=800000000 healthy=1 detect=0 kill=0 death=7260541422837 restarts_cam=30 view_alive=1
+R 30 7263273958435 dead B ep=30
+K 30 dead B 7264075048808 healthy=1 write=0
+D 30 7265576054609
+EP 30 dead B K=7264075048808 R=7263273779929 d=800000000 healthy=1 detect=0 kill=0 death=7264075655004 restarts_cam=31 view_alive=1
+END 30

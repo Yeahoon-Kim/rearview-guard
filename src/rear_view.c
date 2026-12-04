@@ -1,0 +1,84 @@
+/* rear_view: shows only FRESH frames, priority 40. While the gear is R it forwards each new camera frame to the host display path
+ * (UDP) if and only if  (a) it was captured <= FRESH_NS (200 ms) ago, (b) the sequence number advanced, (c) its content is valid
+ * (checksum matches, not a uniform black/green frame). If no such frame has been sent for WARN_AFTER_NS (250 ms) it sends a
+ * "camera fault" warning every 100 ms instead (reason: no camera / stale / bad content) and never falls back to an old frame.
+ * A reader thread does the (possibly blocking) reads of /dev/rg_cam0, so a hung driver cannot stop the warning.
+ * Gear state comes from shared memory (survives restarts) plus an event from gear_svc (UDP 7836) that wakes the loop. */
+#include "rg.h"
+
+static ctl_t *C;
+static pthread_mutex_t lk = PTHREAD_MUTEX_INITIALIZER;
+static volatile int want;
+static struct { frame_hdr_t h; uint8_t pix[FRAME_BYTES]; int64_t t_got; int content_ok; uint32_t n; } lf;
+
+static void *reader(void *arg) {
+    (void)arg;
+    int fd = -1; static uint8_t buf[FRAME_TOTAL];
+    for (;;) {
+        if (!want) { sleep_ns(5000000); continue; }
+        if (fd < 0) { fd = open(CAM_DEV, O_RDONLY); if (fd < 0) { sleep_ns(10000000); continue; } }
+        ssize_t r = read(fd, buf, FRAME_TOTAL);
+        if (r != (ssize_t)FRAME_TOTAL) { close(fd); fd = -1; sleep_ns(10000000); continue; }
+        frame_hdr_t *h = (frame_hdr_t *)buf; int uni = 0;
+        int ok = h->magic == FMAGIC && h->seq != 0 && pix_csum(buf + sizeof(*h), &uni) == h->csum && !uni;
+        pthread_mutex_lock(&lk);
+        lf.h = *h; memcpy(lf.pix, buf + sizeof(*h), FRAME_BYTES); lf.t_got = now_ns(); lf.content_ok = ok; lf.n++;
+        pthread_mutex_unlock(&lk);
+        sleep_ns(8000000);
+    }
+    return NULL;
+}
+
+static int so;
+static uint8_t pkt[sizeof(pkt_hdr_t) + FRAME_BYTES];
+static void send_state(int engaged, uint32_t rid, int64_t t_rsent, int64_t t_rrecv) {
+    pkt_hdr_t h; memset(&h, 0, sizeof(h)); h.magic = PMAGIC; h.kind = K_STATE; h.rid = rid; h.t_rsent = t_rsent; h.t_rrecv = t_rrecv; h.aux = engaged; h.t_send = now_ns();
+    host_send(C, so, &h, sizeof(h));
+}
+
+int main(void) {
+    set_rr(40);
+    C = map_ctl(0);
+    so = socket(AF_INET, SOCK_DGRAM, 0);
+    int sb = 262144; setsockopt(so, SOL_SOCKET, SO_SNDBUF, &sb, sizeof(sb));
+    int se = sock_udp_bind_local(PORT_VIEW);
+    pthread_t th; pthread_create(&th, NULL, reader, NULL);
+    int active = 0; uint32_t rid = 0, last_id = 0, last_seq = 0, rejected = 0; int first = 1;
+    int64_t t_rsent = 0, t_rrecv = 0, last_good = 0, last_warn = 0, last_state = 0;
+    for (;;) {
+        fd_set rs; FD_ZERO(&rs); FD_SET(se, &rs); struct timeval tv = {0, active ? 3000 : 20000};
+        if (select(se + 1, &rs, NULL, NULL, &tv) > 0) { gmsg_t m; recvfrom(se, &m, sizeof(m), 0, NULL, NULL); }   /* wake-up only; state is read from shm */
+        int64_t now = now_ns();
+        uint32_t g = C->gear, id = C->gear_id;
+        if (g && id && id != last_id) {                         /* new R (or restarted while already in R) */
+            last_id = id; rid = id; active = 1; first = 1; last_seq = 0; rejected = 0;
+            t_rsent = C->gear_t_sent; t_rrecv = now; last_good = now; last_warn = 0;
+            pthread_mutex_lock(&lk); lf.t_got = 0; lf.h.seq = 0; lf.n = 0; pthread_mutex_unlock(&lk);   /* only frames read after R count */
+            want = 1; send_state(1, rid, t_rsent, t_rrecv);
+        } else if (!g && active) { active = 0; want = 0; send_state(0, rid, t_rsent, t_rrecv); }
+        if (!active) { if (now - last_state > 500000000LL) { send_state(0, rid, 0, 0); last_state = now; } continue; }
+        pthread_mutex_lock(&lk);
+        int have_new = lf.h.seq != 0 && lf.h.seq != last_seq;
+        int64_t t_got = lf.t_got; uint32_t seq = lf.h.seq; int64_t t_cap = lf.h.t_cap; int cok = lf.content_ok;
+        int fresh = have_new && (now - t_cap <= FRESH_NS);
+        int good = fresh && cok;
+        if (good) memcpy(pkt + sizeof(pkt_hdr_t), lf.pix, FRAME_BYTES);
+        pthread_mutex_unlock(&lk);
+        if (have_new && !good) rejected++;
+        if (have_new) last_seq = seq;                            /* examine each frame once */
+        if (good) {
+            pkt_hdr_t *ph = (pkt_hdr_t *)pkt; memset(ph, 0, sizeof(*ph));
+            ph->magic = PMAGIC; ph->kind = K_FRAME; ph->flags = first ? F_FIRST : 0; ph->rid = rid; ph->seq = seq; ph->t_cap = t_cap;
+            ph->t_rsent = t_rsent; ph->t_rrecv = t_rrecv; ph->aux = rejected; rejected = 0;
+            ph->t_send = now_ns();                               /* just before sendto */
+            host_send(C, so, pkt, sizeof(pkt_hdr_t) + FRAME_BYTES);
+            first = 0; last_good = now;
+        } else if (now - last_good >= WARN_AFTER_NS && now - last_warn >= WARN_PERIOD_NS) {
+            uint32_t reason = (t_got == 0 || now - t_got > 150000000LL) ? WR_NOCAM : (!cok ? WR_BAD : WR_STALE);
+            pkt_hdr_t h; memset(&h, 0, sizeof(h)); h.magic = PMAGIC; h.kind = K_WARN; h.rid = rid; h.seq = seq; h.t_cap = t_cap;
+            h.t_rsent = t_rsent; h.t_rrecv = t_rrecv; h.reason = reason; h.aux = (uint32_t)((now - last_good) / 1000000); h.t_send = now_ns();
+            host_send(C, so, &h, sizeof(h));
+            last_warn = now;
+        }
+    }
+}

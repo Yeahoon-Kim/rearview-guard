@@ -1,0 +1,128 @@
+/* rg.h - shared definitions for Rearview Guard (QNX 8.0, x86_64 or aarch64).
+ * Process map and priorities (SCHED_RR):
+ *   supervisor 50 | gear_svc 48 | cam_drv 45 | rear_view 40 | infotainment 10 | rg_test 60 (test harness only)
+ * Time base: CLOCK_MONOTONIC of the QNX guest, everywhere. */
+#ifndef RG_H
+#define RG_H
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <pthread.h>
+#include <sched.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+
+#define BASE "/data/home/root/rg/"       /* where `make deploy` puts the binaries on the target */
+#define CAM_DEV "/dev/rg_cam0"            /* camera driver resource manager path */
+#define SHM_NAME "/rg_ctl"                /* shared control block (pids, gear state, latch, counters) */
+#define W 256
+#define H 192
+#define FRAME_BYTES (W * H)
+#define FRAME_PERIOD_NS 33333333LL        /* 30 fps synthetic camera */
+#define FRESH_NS 200000000LL              /* design variable: a frame is "fresh" if captured <= 200 ms ago */
+#define WARN_AFTER_NS 250000000LL         /* design variable: no fresh frame for this long while in R -> warning */
+#define WARN_PERIOD_NS 100000000LL        /* warning repeat period */
+#define PROBE_PERIOD_NS 100000000LL       /* supervisor probe period (100 ms) */
+#define STALL_NS 300000000LL              /* supervisor stall decision (300 ms) */
+#define SPIN_SAFETY_NS 3000000000LL       /* test-only safety: a spinning cam_drv exits by itself after 3 s */
+/* ports: 7830-range only. Host-facing UDP: 7830 (frames/warnings/events). Host viewer HTTP: 7831 (TCP, host side). */
+#define PORT_HOST 7830
+#define PORT_GEAR 7835                    /* 127.0.0.1: gear lever input (rg_ctl / test harness -> gear_svc) */
+#define PORT_VIEW 7836                    /* 127.0.0.1: gear event (gear_svc -> rear_view / infotainment in mono mode) */
+#define DEFAULT_HOST_IP "192.168.122.1"   /* host address as seen from the QNX VM (libvirt default network) */
+#define FMAGIC 0x46524d45u
+#define PMAGIC 0x52475031u
+#define GMAGIC 0x47454152u
+
+/* camera frame as read from /dev/rg_cam0: 32-byte header + 8-bit grayscale pixels */
+typedef struct { uint32_t magic, seq; int64_t t_cap; uint32_t w, h, csum, pad; } frame_hdr_t;
+#define FRAME_TOTAL (sizeof(frame_hdr_t) + FRAME_BYTES)
+/* gear lever message (UDP): gear 'R' or 'D' */
+typedef struct { uint32_t magic, id; int64_t t_sent; uint32_t gear, pad; } gmsg_t;
+/* packet to the host viewer: 64-byte header (python struct '<4I4q4I') + optional pixels.
+ * kind 1 = video frame, 2 = camera warning (no pixels), 3 = state (no pixels), 4 = event text (header + text) */
+typedef struct { uint32_t magic, kind, rid, seq; int64_t t_cap, t_rsent, t_rrecv, t_send; uint32_t flags, reason, aux, pad; } pkt_hdr_t;
+#define K_FRAME 1
+#define K_WARN 2
+#define K_STATE 3
+#define K_EVENT 4
+#define F_FIRST 1                         /* flags: first frame of this R */
+/* warning reasons */
+#define WR_NOCAM 1                        /* camera driver gives nothing (dead, blocked, no device) */
+#define WR_STALE 2                        /* frames arrive but are old or not advancing (frozen) */
+#define WR_BAD 3                          /* frames fresh but content invalid (checksum / uniform) */
+
+typedef struct {
+    volatile int32_t pid_sup, pid_gear, pid_cam, pid_view, pid_info;
+    volatile int32_t restarts_cam, restarts_view, restarts_info, restarts_gear;
+    volatile int32_t mono, info_init_ms, quit, latch_cam, info_ready;
+    volatile int64_t t_sup_start, t_info_ready;
+    volatile uint32_t gear, gear_id;      /* gear: 0 = not R, 1 = R (state survives restarts of gear_svc / rear_view) */
+    volatile int64_t gear_t_sent;
+    /* supervisor bookkeeping (read by test harness) */
+    volatile int64_t t_probe_start, t_progress, t_detect, t_kill, t_death, t_respawn, t_probe_ok, t_fault, t_cam_ready;
+    volatile int32_t cam_gen, kill_pending;
+    char host_ip[32];
+} ctl_t;
+
+static inline int64_t now_ns(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec; }
+static inline void sleep_ns(int64_t ns) { if (ns <= 0) return; struct timespec ts = {ns / 1000000000LL, ns % 1000000000LL}; nanosleep(&ts, NULL); }
+static inline int set_rr(int prio) { struct sched_param sp; memset(&sp, 0, sizeof(sp)); sp.sched_priority = prio; return sched_setscheduler(0, SCHED_RR, &sp); }
+static inline ctl_t *map_ctl(int create) {
+    int fd = shm_open(SHM_NAME, create ? (O_RDWR | O_CREAT) : O_RDWR, 0666);
+    if (fd < 0) { perror("shm_open (is the stack started?)"); exit(1); }
+    if (create && ftruncate(fd, sizeof(ctl_t)) < 0) { perror("ftruncate"); exit(1); }
+    ctl_t *c = mmap(NULL, sizeof(ctl_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (c == MAP_FAILED) { perror("mmap"); exit(1); }
+    close(fd);
+    return c;
+}
+/* checksum over the pixels (also used by the view to reject corrupt content) and a "not uniform" test (rejects black/green/blank frames) */
+static inline uint32_t pix_csum(const uint8_t *p, int *uniform) {
+    uint32_t s = 2166136261u; uint8_t mn = 255, mx = 0;
+    for (int i = 0; i < FRAME_BYTES; i++) { s = (s ^ p[i]) * 16777619u; if (p[i] < mn) mn = p[i]; if (p[i] > mx) mx = p[i]; }
+    if (uniform) *uniform = (mx - mn) < 8;
+    return s;
+}
+static inline int sock_udp_bind_local(int port) {
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    struct sockaddr_in a; memset(&a, 0, sizeof(a)); a.sin_family = AF_INET; a.sin_port = htons(port); a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(s, (struct sockaddr *)&a, sizeof(a)) < 0) { perror("bind"); exit(1); }
+    return s;
+}
+static inline void gear_send(int gear_is_r, uint32_t id) {   /* gear lever input: what the harness / rg_ctl does */
+    static int s = -1; static struct sockaddr_in a;
+    if (s < 0) { s = socket(AF_INET, SOCK_DGRAM, 0); memset(&a, 0, sizeof(a)); a.sin_family = AF_INET; a.sin_port = htons(PORT_GEAR); a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); }
+    gmsg_t m; memset(&m, 0, sizeof(m)); m.magic = GMAGIC; m.id = id; m.gear = gear_is_r ? 'R' : 'D'; m.t_sent = now_ns();
+    sendto(s, &m, sizeof(m), 0, (struct sockaddr *)&a, sizeof(a));
+}
+/* cam_drv fault hook: write "F<c>\n" to the device. c: c crash, s spin, b block, f freeze, k black, x corrupt, 0 clear */
+static inline int cam_fault_write(char c) {
+    int fd = open(CAM_DEV, O_WRONLY); if (fd < 0) return -1;
+    char cmd[4] = {'F', c, '\n', 0}; int r = (int)write(fd, cmd, 3);
+    return r;   /* fd intentionally not closed here: close() on a stopped server can block; the process exits soon after */
+}
+static inline void host_send(ctl_t *c, int s, const void *buf, size_t n) {
+    static struct sockaddr_in a; static int init;
+    if (!init) { memset(&a, 0, sizeof(a)); a.sin_family = AF_INET; a.sin_port = htons(PORT_HOST); inet_pton(AF_INET, c->host_ip[0] ? c->host_ip : DEFAULT_HOST_IP, &a.sin_addr); init = 1; }
+    sendto(s, buf, n, 0, (struct sockaddr *)&a, sizeof(a));
+}
+static inline void host_event(ctl_t *c, const char *text) {   /* text event for the viewer's log */
+    static int s = -1; if (s < 0) s = socket(AF_INET, SOCK_DGRAM, 0);
+    uint8_t buf[sizeof(pkt_hdr_t) + 200]; pkt_hdr_t *h = (pkt_hdr_t *)buf; memset(h, 0, sizeof(*h));
+    h->magic = PMAGIC; h->kind = K_EVENT; h->t_send = now_ns();
+    size_t n = strnlen(text, 199); memcpy(buf + sizeof(*h), text, n);
+    host_send(c, s, buf, sizeof(*h) + n);
+}
+#endif

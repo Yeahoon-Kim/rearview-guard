@@ -1,0 +1,122 @@
+/* rg_test: test harness on the QNX target (priority 60). Starts the stack, injects faults, plays the gear lever, logs times.
+ *   rg_test c4    <dead|freeze|block|black|corrupt|none|freeze_auto|crash_auto> <A|B> <n> <seed>
+ *   rg_test bench <iso|mono> <normal|stop|hang|crash|camcrash|camspin|camblock> <n> <seed>
+ * Output (stdout, times in ns of CLOCK_MONOTONIC of this VM):
+ *   CFG ...
+ *   K <ep> <fault> <timing> <t_K>            fault injected (K = right after the injection call returned)
+ *   R <rid> <t_sent> <fault> <timing> ep=<ep>   gear lever to R;  D <rid> <t>  gear lever away from R
+ *   END <last rid>
+ * C4 timing A: fault first, then R after d = U(0,1.0 s) (R arrives while the camera is faulty).  B: R first, camera healthy
+ * and streaming for 0.8 s, then the fault (the picture on screen must not freeze silently).
+ * Faults for c4 are "latched" (the supervisor does not bring cam_drv back) except *_auto, which test the normal self-healing path. */
+#include "rg.h"
+static ctl_t *C; static uint32_t rid;
+static int64_t jit(int64_t m) { return (int64_t)((double)rand() / RAND_MAX * (double)m); }
+static void send_R(const char *f, const char *tm, int ep) { rid++; gear_send(1, rid); printf("R %u %lld %s %s ep=%d\n", rid, (long long)now_ns(), f, tm, ep); }
+static void send_D(void) { gear_send(0, rid); printf("D %u %lld\n", rid, (long long)now_ns()); }
+static void start_stack(const char *mode, int init_ms, const char *host) {
+    pid_t p = fork();
+    if (p == 0) { char path[128], im[16]; snprintf(path, sizeof(path), BASE "supervisor"); snprintf(im, sizeof(im), "%d", init_ms); execl(path, path, mode, im, host, (char *)NULL); _exit(127); }
+    int64_t until = now_ns() + 10000000000LL;
+    while (now_ns() < until) { ctl_t *c = NULL; int fd = shm_open(SHM_NAME, O_RDWR, 0666); if (fd >= 0) { c = mmap(NULL, sizeof(ctl_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd); if (c == MAP_FAILED) c = NULL; }
+        if (c) { C = c; if (C->cam_gen && C->info_ready && C->pid_sup == p) break; } sleep_ns(10000000); }
+    if (!C) { fprintf(stderr, "stack did not start\n"); exit(1); }
+}
+static void teardown(void) {
+    C->quit = 1; kill(C->pid_sup, SIGKILL);
+    int ps[4] = {C->pid_gear, C->pid_cam, C->pid_view, C->pid_info};
+    for (int i = 0; i < 4; i++) if (ps[i] > 0) kill(ps[i], SIGKILL);
+    sleep_ns(300000000LL); while (waitpid(-1, NULL, WNOHANG) > 0) { }
+}
+static int wait_cam_healthy(int64_t since) {   /* a probe after `since` succeeded and frames are progressing */
+    int64_t until = now_ns() + 8000000000LL;
+    while (now_ns() < until) {
+        if (C->pid_cam > 0 && !C->kill_pending && C->t_probe_ok > since && now_ns() - C->t_progress < 150000000LL) return 1;
+        sleep_ns(5000000);
+    }
+    return 0;
+}
+static void warm_arp(void) {
+    int w = socket(AF_INET, SOCK_DGRAM, 0); struct sockaddr_in h; memset(&h, 0, sizeof(h)); h.sin_family = AF_INET; h.sin_port = htons(9); inet_pton(AF_INET, C->host_ip, &h.sin_addr);
+    for (int i = 0; i < 5; i++) { sendto(w, "w", 1, 0, (struct sockaddr *)&h, sizeof(h)); sleep_ns(100000000LL); } close(w);
+}
+
+static int run_c4(const char *fault, const char *timing, int n) {
+    int A = timing[0] == 'A';
+    int latched = !strstr(fault, "_auto") && strcmp(fault, "none");
+    for (int ep = 1; ep <= n; ep++) {
+        int64_t t_reset = now_ns();
+        C->latch_cam = 0;
+        if (ep > 1 || 1) { if (C->pid_cam > 0) kill(C->pid_cam, SIGKILL); sleep_ns(50000000LL); }
+        int healthy = wait_cam_healthy(t_reset);
+        sleep_ns(700000000LL);
+        int64_t d = A ? jit(1000000000LL) : 800000000LL;
+        int64_t K = 0, tR = 0;
+        if (latched) C->latch_cam = 1;
+        if (!A) { tR = now_ns(); send_R(fault, timing, ep); sleep_ns(d); }
+        if (strcmp(fault, "none")) {
+            const char *f = fault; int r = 0;
+            if (!strncmp(f, "dead", 4) || !strncmp(f, "crash_auto", 10)) { if (C->pid_cam > 0) kill(C->pid_cam, SIGKILL); }
+            else r = cam_fault_write(!strncmp(f, "freeze", 6) ? 'f' : !strcmp(f, "block") ? 'b' : !strcmp(f, "black") ? 'k' : 'x');
+            K = now_ns(); printf("K %d %s %s %lld healthy=%d write=%d\n", ep, fault, timing, (long long)K, healthy, r);
+        } else { K = now_ns(); printf("K %d %s %s %lld healthy=%d write=0\n", ep, fault, timing, (long long)K, healthy); }
+        if (A) { sleep_ns(d); tR = now_ns(); send_R(fault, timing, ep); }
+        sleep_ns(1500000000LL);
+        send_D();
+        printf("EP %d %s %s K=%lld R=%lld d=%lld healthy=%d detect=%lld kill=%lld death=%lld restarts_cam=%d view_alive=%d\n", ep, fault, timing, (long long)K, (long long)tR, (long long)d, healthy,
+               (long long)C->t_detect, (long long)C->t_kill, (long long)C->t_death, C->restarts_cam, C->pid_view > 0 && kill(C->pid_view, 0) == 0);
+        C->t_detect = C->t_kill = C->t_death = 0;
+        fflush(stdout);
+        sleep_ns(400000000LL);
+    }
+    return 0;
+}
+static int run_bench(const char *cond, int n) {
+    const int64_t TAIL = 1500000000LL;
+    if (!strcmp(cond, "crash")) {
+        int eps = (n + 5) / 6;
+        for (int e = 1; e <= eps; e++) {
+            while (!C->info_ready) sleep_ns(10000000);
+            int64_t tk = now_ns(); kill(C->pid_info, SIGKILL); printf("K %d crash x %lld\n", e, (long long)tk);
+            for (int j = 0; j < 6; j++) {
+                int64_t at = tk + 100000000LL + j * 500000000LL + jit(30000000LL); while (now_ns() < at) sleep_ns(2000000);
+                send_R("crash", "x", e); sleep_ns(300000000LL); send_D();
+            }
+            while (now_ns() < tk + 6000000000LL) sleep_ns(10000000);
+        }
+    } else if (!strncmp(cond, "cam", 3)) {
+        char k = !strcmp(cond, "camcrash") ? 'c' : !strcmp(cond, "camspin") ? 's' : 'b';
+        for (int ep = 1; ep <= n; ep++) {
+            int64_t t_reset = now_ns(); if (ep > 1) wait_cam_healthy(t_reset - 3000000000LL); sleep_ns(700000000LL);
+            int r = cam_fault_write(k); int64_t K = now_ns(); printf("K %d %s x %lld write=%d\n", ep, cond, (long long)K, r);
+            sleep_ns(100000000LL + jit(400000000LL)); send_R(cond, "x", ep); sleep_ns(500000000LL); send_D(); sleep_ns(800000000LL);
+        }
+    } else {
+        if (!strcmp(cond, "stop")) { kill(C->pid_info, SIGSTOP); printf("K 1 stop x %lld\n", (long long)now_ns()); }
+        else if (!strcmp(cond, "hang")) { kill(C->pid_info, SIGUSR1); printf("K 1 hang x %lld\n", (long long)now_ns()); }
+        sleep_ns(500000000LL);
+        for (int i = 1; i <= n; i++) { sleep_ns(300000000LL + jit(33000000LL)); send_R(cond, "x", i); sleep_ns(400000000LL); send_D(); }
+    }
+    sleep_ns(TAIL);
+    return 0;
+}
+int main(int argc, char **argv) {
+    if (argc < 6) { fprintf(stderr, "usage: rg_test c4 <fault> <A|B> <n> <seed> | rg_test bench <iso|mono> <cond> <n> <seed>\n"); return 2; }
+    set_rr(60);
+    const char *host = getenv("RG_HOST") ? getenv("RG_HOST") : DEFAULT_HOST_IP;
+    if (!strcmp(argv[1], "c4")) {
+        srand(atoi(argv[5])); printf("CFG test=c4 fault=%s timing=%s n=%d seed=%s fresh_ms=%d warn_after_ms=%d probe_ms=%d stall_ms=%d\n", argv[2], argv[3], atoi(argv[4]), argv[5], (int)(FRESH_NS / 1000000), (int)(WARN_AFTER_NS / 1000000), (int)(PROBE_PERIOD_NS / 1000000), (int)(STALL_NS / 1000000));
+        start_stack("iso", 0, host); warm_arp(); sleep_ns(1200000000LL);
+        run_c4(argv[2], argv[3], atoi(argv[4]));
+    } else {
+        srand(atoi(argv[5])); const char *mode = argv[2], *cond = argv[3]; int n = atoi(argv[4]);
+        printf("CFG test=bench mode=%s cond=%s n=%d seed=%s\n", mode, cond, n, argv[5]);
+        start_stack(mode, !strcmp(cond, "crash") ? 0 : 0, host);
+        if (!strcmp(cond, "crash")) C->info_init_ms = 5000;     /* from now on the head unit needs 5 s to come back */
+        warm_arp(); sleep_ns(1200000000LL);
+        run_bench(cond, n);
+    }
+    teardown();
+    printf("END %u\n", rid);
+    return 0;
+}

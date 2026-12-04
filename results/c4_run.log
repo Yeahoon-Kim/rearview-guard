@@ -1,0 +1,34 @@
+dead_A_r1 rc=0 R=30 rows=686
+dead_B_r1 rc=0 R=30 rows=1410
+freeze_A_r1 rc=0 R=30 rows=720
+freeze_B_r1 rc=0 R=30 rows=1442
+block_A_r1 rc=0 R=30 rows=719
+block_B_r1 rc=0 R=30 rows=1437
+black_A_r1 rc=0 R=30 rows=663
+black_B_r1 rc=0 R=30 rows=1358
+corrupt_A_r1 rc=0 R=30 rows=663
+corrupt_B_r1 rc=0 R=30 rows=1356
+none_A_r1 rc=0 R=30 rows=1633
+freeze_auto_B_r1 rc=0 R=30 rows=2132
+crash_auto_B_r1 rc=0 R=30 rows=2315
+| fault | timing | n | warning <= 500 ms | p50 ms | p99 ms | max ms | no warning | stale frames sent | bad frames sent | repeated frame | false warnings | first-warning reasons |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| black | A | 30 | 30/30 | 252 | 253 | 268 | 0 | 0 | 0 | 0 | 0 | bad content 30 |
+| black | B | 30 | 30/30 | 232 | 260 | 261 | 0 | 0 | 0 | 0 | 0 | bad content 30 |
+| block | A | 30 | 30/30 | 252 | 254 | 254 | 0 | 0 | 0 | 0 | 0 | no camera data 30 |
+| block | B | 30 | 30/30 | 240 | 252 | 253 | 0 | 0 | 0 | 0 | 0 | no camera data 30 |
+| corrupt | A | 30 | 30/30 | 252 | 253 | 254 | 0 | 0 | 0 | 0 | 0 | bad content 30 |
+| corrupt | B | 30 | 30/30 | 231 | 248 | 260 | 0 | 0 | 0 | 0 | 0 | bad content 30 |
+| crash_auto | B | 30 | (self-heal: warning shown in 0/30) | nan | nan | nan | 30 | 0 | 0 | 0 | 0 |  |
+| dead | A | 30 | 30/30 | 252 | 252 | 253 | 0 | 0 | 0 | 0 | 0 | no camera data 30 |
+| dead | B | 30 | 30/30 | 243 | 252 | 252 | 0 | 0 | 0 | 0 | 0 | no camera data 30 |
+| freeze | A | 30 | 30/30 | 252 | 256 | 260 | 0 | 0 | 0 | 0 | 0 | no camera data 26, stale 4 |
+| freeze | B | 30 | 30/30 | 239 | 253 | 253 | 0 | 0 | 0 | 0 | 0 | stale 30 |
+| freeze_auto | B | 30 | (self-heal: warning shown in 30/30) | 232 | 261 | 263 | 0 | 0 | 0 | 0 | 0 | stale 30 |
+| none (healthy control) | A | 30 | - | - | - | - | - | 0 | 0 | 0 | 0 | - |
+
+Video outage after the fault (last good frame -> first good frame again), self-healing rows only informative:
+- crash_auto/B: p50 36 ms, max 80 ms, warning shown in 0/30 episodes
+- freeze_auto/B: p50 376 ms, max 396 ms, warning shown in 30/30 episodes
+
+C4 verdict (latched faults, every episode, all four checks): PASS

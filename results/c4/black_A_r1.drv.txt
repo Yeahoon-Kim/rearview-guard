@@ -1,0 +1,122 @@
+CFG test=c4 fault=black timing=A n=30 seed=107 fresh_ms=200 warn_after_ms=250 probe_ms=100 stall_ms=300
+K 1 black A 6316030882918 healthy=1 write=3
+R 1 6317015360153 black A ep=1
+D 1 6318516542483
+EP 1 black A K=6316030882918 R=6317014979148 d=983489486 healthy=1 detect=0 kill=0 death=6315219104227 restarts_cam=1 view_alive=1
+K 2 black A 6319765129915 healthy=1 write=3
+R 2 6320123872583 black A ep=2
+D 2 6321624826284
+EP 2 black A K=6319765129915 R=6320123794184 d=357982116 healthy=1 detect=0 kill=0 death=6318917305381 restarts_cam=2 view_alive=1
+K 3 black A 6322898219756 healthy=1 write=3
+R 3 6323613953060 black A ep=3
+D 3 6325115187612
+EP 3 black A K=6322898219756 R=6323613827088 d=715414899 healthy=1 detect=0 kill=0 death=6322026424875 restarts_cam=3 view_alive=1
+K 4 black A 6326333924928 healthy=1 write=3
+R 4 6326983788728 black A ep=4
+D 4 6328484882924
+EP 4 black A K=6326333924928 R=6326983751040 d=649311807 healthy=1 detect=0 kill=0 death=6325516391683 restarts_cam=4 view_alive=1
+K 5 black A 6329764953878 healthy=1 write=3
+R 5 6329844054660 black A ep=5
+D 5 6331345295522
+EP 5 black A K=6329764953878 R=6329843849474 d=78707235 healthy=1 detect=0 kill=0 death=6328886326276 restarts_cam=5 view_alive=1
+K 6 black A 6332593864758 healthy=1 write=3
+R 6 6333214171145 black A ep=6
+D 6 6334715020522
+EP 6 black A K=6332593864758 R=6333213961327 d=618884853 healthy=1 detect=0 kill=0 death=6331746419059 restarts_cam=6 view_alive=1
+K 7 black A 6335927811329 healthy=1 write=3
+R 7 6336162819885 black A ep=7
+D 7 6337664065229
+EP 7 black A K=6335927811329 R=6336162767444 d=234107486 healthy=1 detect=0 kill=0 death=6335116265227 restarts_cam=7 view_alive=1
+K 8 black A 6338954821415 healthy=1 write=3
+R 8 6339321982884 black A ep=8
+D 8 6340823002928
+EP 8 black A K=6338954821415 R=6339321824338 d=366039002 healthy=1 detect=0 kill=0 death=6338065464583 restarts_cam=8 view_alive=1
+K 9 black A 6342089825980 healthy=1 write=3
+R 9 6342815918703 black A ep=9
+D 9 6344316891443
+EP 9 black A K=6342089825980 R=6342815834269 d=725547044 healthy=1 detect=0 kill=0 death=6341224292452 restarts_cam=9 view_alive=1
+K 10 black A 6345619892547 healthy=1 write=3
+R 10 6345758913375 black A ep=10
+D 10 6347259830991
+EP 10 black A K=6345619892547 R=6345758783414 d=138340403 healthy=1 detect=0 kill=0 death=6344718556866 restarts_cam=10 view_alive=1
+K 11 black A 6348550880376 healthy=1 write=3
+R 11 6348865955585 black A ep=11
+D 11 6350366943186
+EP 11 black A K=6348550880376 R=6348865779807 d=313852351 healthy=1 detect=0 kill=0 death=6347661482842 restarts_cam=11 view_alive=1
+K 12 black A 6351579924017 healthy=1 write=3
+R 12 6351760929944 black A ep=12
+D 12 6353262180698
+EP 12 black A K=6351579924017 R=6351760771050 d=180211798 healthy=1 detect=0 kill=0 death=6350768425417 restarts_cam=12 view_alive=1
+K 13 black A 6354510854689 healthy=1 write=3
+R 13 6354866798459 black A ep=13
+D 13 6356368099133
+EP 13 black A K=6354510854689 R=6354866759178 d=354838709 healthy=1 detect=0 kill=0 death=6353663375822 restarts_cam=13 view_alive=1
+K 14 black A 6357640969981 healthy=1 write=3
+R 14 6358457664365 black A ep=14
+D 14 6359957942815
+EP 14 black A K=6357640969981 R=6358456893479 d=815515610 healthy=1 detect=0 kill=0 death=6356769320568 restarts_cam=14 view_alive=1
+K 15 black A 6361176870375 healthy=1 write=3
+R 15 6361190915313 black A ep=15
+D 15 6362691891199
+EP 15 black A K=6361176870375 R=6361190762021 d=13519699 healthy=1 detect=0 kill=0 death=6360359272500 restarts_cam=15 view_alive=1
+K 16 black A 6363904905332 healthy=1 write=3
+R 16 6364489822891 black A ep=16
+D 16 6365990877059
+EP 16 black A K=6363904905332 R=6364489752544 d=584154789 healthy=1 detect=0 kill=0 death=6363093362614 restarts_cam=16 view_alive=1
+K 17 black A 6367233852415 healthy=1 write=3
+R 17 6367454886281 black A ep=17
+D 17 6368955969048
+EP 17 black A K=6367233852415 R=6367454781331 d=219946897 healthy=1 detect=0 kill=0 death=6366392437211 restarts_cam=17 view_alive=1
+K 18 black A 6370162803933 healthy=1 write=3
+R 18 6370475877057 black A ep=18
+D 18 6371976918672
+EP 18 black A K=6370162803933 R=6370475800371 d=312112796 healthy=1 detect=0 kill=0 death=6369357635871 restarts_cam=18 view_alive=1
+K 19 black A 6373195863827 healthy=1 write=3
+R 19 6374069093958 black A ep=19
+D 19 6375569974784
+EP 19 black A K=6373195863827 R=6374068807497 d=872615741 healthy=1 detect=0 kill=0 death=6372378435948 restarts_cam=19 view_alive=1
+K 20 black A 6376830859528 healthy=1 write=3
+R 20 6377182813967 black A ep=20
+D 20 6378683913916
+EP 20 black A K=6376830859528 R=6377182756536 d=351481673 healthy=1 detect=0 kill=0 death=6375971455655 restarts_cam=20 view_alive=1
+K 21 black A 6379962807746 healthy=1 write=3
+R 21 6380716904152 black A ep=21
+D 21 6382217886169
+EP 21 black A K=6379962807746 R=6380716788624 d=753563035 healthy=1 detect=0 kill=0 death=6379085307379 restarts_cam=21 view_alive=1
+K 22 black A 6383496805458 healthy=1 write=3
+R 22 6384254955026 black A ep=22
+D 22 6385755892123
+EP 22 black A K=6383496805458 R=6384254793505 d=757621997 healthy=1 detect=0 kill=0 death=6382619380120 restarts_cam=22 view_alive=1
+K 23 black A 6387034867750 healthy=1 write=3
+R 23 6387349834294 black A ep=23
+D 23 6388851017764
+EP 23 black A K=6387034867750 R=6387349788113 d=313882869 healthy=1 detect=0 kill=0 death=6386157409202 restarts_cam=23 view_alive=1
+K 24 black A 6390063857982 healthy=1 write=3
+R 24 6390810177123 black A ep=24
+D 24 6392310876571
+EP 24 black A K=6390063857982 R=6390809895999 d=745231482 healthy=1 detect=0 kill=0 death=6389252216649 restarts_cam=24 view_alive=1
+K 25 black A 6393595979759 healthy=1 write=3
+R 25 6393885885579 black A ep=25
+D 25 6395387624690
+EP 25 black A K=6393595979759 R=6393885785018 d=289559617 healthy=1 detect=0 kill=0 death=6392712399103 restarts_cam=25 view_alive=1
+K 26 black A 6396625220564 healthy=1 write=3
+R 26 6396891028532 black A ep=26
+D 26 6398392009805
+EP 26 black A K=6396625220564 R=6396890774878 d=264564958 healthy=1 detect=0 kill=0 death=6395789306890 restarts_cam=26 view_alive=1
+K 27 black A 6399659261753 healthy=1 write=3
+R 27 6400055838356 black A ep=27
+D 27 6401556882553
+EP 27 black A K=6399659261753 R=6400055768840 d=395794549 healthy=1 detect=0 kill=0 death=6398793375696 restarts_cam=27 view_alive=1
+K 28 black A 6402788004594 healthy=1 write=3
+R 28 6403621911129 black A ep=28
+D 28 6405122952959
+EP 28 black A K=6402788004594 R=6403621802042 d=832941679 healthy=1 detect=0 kill=0 death=6401958393905 restarts_cam=28 view_alive=1
+K 29 black A 6406425884570 healthy=1 write=3
+R 29 6406921113385 black A ep=29
+D 29 6408421947975
+EP 29 black A K=6406425884570 R=6406920923345 d=494308297 healthy=1 detect=0 kill=0 death=6405524637621 restarts_cam=29 view_alive=1
+K 30 black A 6409658903291 healthy=1 write=3
+R 30 6410382815039 black A ep=30
+D 30 6411883888099
+EP 30 black A K=6409658903291 R=6410382752845 d=723563341 healthy=1 detect=0 kill=0 death=6408823845416 restarts_cam=30 view_alive=1
+END 30

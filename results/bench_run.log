@@ -1,0 +1,25 @@
+iso_normal rc=0 R=20 rows=360
+mono_normal rc=0 R=20 rows=161
+iso_stop rc=0 R=20 rows=361
+mono_stop rc=0 R=20 rows=41
+iso_hang rc=0 R=20 rows=360
+mono_hang rc=0 R=20 rows=41
+iso_crash rc=0 R=24 rows=385
+mono_crash rc=0 R=24 rows=53
+iso_camcrash rc=0 R=20 rows=497
+mono_camcrash rc=0 R=20 rows=181
+iso_camspin rc=0 R=20 rows=479
+mono_camspin rc=0 R=20 rows=201
+iso_camblock rc=0 R=20 rows=479
+mono_camblock rc=0 R=20 rows=201
+Share of gear-R events with a fresh valid image within 2.0 s (n = number of R events; p50/max over events that got an image)
+
+| fault | isolated (QNX, separate processes) | monolithic baseline (rear view inside infotainment) |
+|---|---|---|
+| no fault | **20/20 = 100%** (p50 7.7 ms, max 8 ms) | **20/20 = 100%** (p50 12.9 ms, max 134 ms) |
+| infotainment frozen (SIGSTOP) | **20/20 = 100%** (p50 4.3 ms, max 8 ms) | **0/20 = 0%** (no image at all) |
+| infotainment endless loop / CPU hog | **20/20 = 100%** (p50 8.0 ms, max 8 ms) | **0/20 = 0%** (no image at all) |
+| infotainment crash, 5 s restart | **24/24 = 100%** (p50 4.1 ms, max 8 ms) | **0/24 = 0%** (no image at all) |
+| camera driver crash | **20/20 = 100%** (p50 15.9 ms, max 20 ms) | **20/20 = 100%** (p50 16.0 ms, max 100 ms) |
+| camera driver endless loop | **20/20 = 100%** (p50 52.0 ms, max 206 ms) | **20/20 = 100%** (p50 58.8 ms, max 213 ms) |
+| camera driver blocked | **20/20 = 100%** (p50 28.1 ms, max 188 ms) | **20/20 = 100%** (p50 60.1 ms, max 186 ms) |
