@@ -1,0 +1,23 @@
+RG_CAM=raw:/data/home/root/rg/ai/photo.raw N=30 REPS=1 RG_AI=inline
+CPU:X86_64 Release:8.0.0  FreeMem:831MB/1023MB BootTime:Dec 05 17:31:24 UTC 2026
+Processes: 24, Threads: 130
+Processor1: 721582 Intel 686 F6M189S1 3110MHz FPU 
+Processor2: 721582 Intel 686 F6M189S1 3110MHz FPU 
+/dev/hd0t179               64136     39752     24384      62%  /data/          
+
+-rwxr-xr-x  1 root root   18888 2026-12-05 17:31 /data/home/root/rg/rear_view
+-rwxr-xr-x  1 root root 6273192 2026-12-05 17:31 /data/home/root/rg/rear_view_inline
+
+/data/home/root/rg/ai:
+total 4840
+drwxr-xr-x  2 root root    4096 2026-12-05 05:30 .
+drwxr-xr-x  4 root root    4096 2026-12-05 17:31 ..
+-rw-r--r--  1 root root 2397184 2026-12-05 17:31 nanodet-plus-m_416.bin
+-rw-r--r--  1 root root   23123 2026-12-05 17:31 nanodet-plus-m_416.param
+-rw-r--r--  1 root root   49152 2026-12-05 17:31 photo.raw
+total 29032
+drwx------   2 30   30      4096 2026-12-05 03:41 .
+drwxr-xr-x  10 root root    4096 2026-11-19 10:20 ..
+-rw-r-----   1 root 30   2527232 2026-12-05 03:41 cam_drv.core
+-rw-r-----   1 root 30   2482176 2026-12-03 17:54 rc6_cam.core
+-rw-r-----   1 root 30   9846784 2026-12-05 03:36 screen.core

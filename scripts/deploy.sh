@@ -10,7 +10,7 @@ SUP="${RG_SUP:-plms}"
 case "$SUP" in plms|builtin) ;; *) echo "RG_SUP must be plms (default) or builtin" >&2; exit 2;; esac
 [ -d "$RG_DIR/build" ] || bash "$RG_DIR/scripts/build.sh"
 ip=$(vm_ip); [[ "$ip" =~ ^[0-9.]+$ ]] || { echo "VM not running: scripts/vm.sh start"; exit 1; }
-vm_ssh "slay -9 -f plms 2>/dev/null; slay -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view ai_dist dist_tx can_vloop 2>/dev/null; sleep 0.3; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view ai_dist dist_tx can_vloop 2>/dev/null; sleep 0.5; mkdir -p $RG_REMOTE; exit 0"
+vm_ssh "slay -9 -f plms 2>/dev/null; slay -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view ai_dist dist_tx can_vloop rear_view_inline 2>/dev/null; sleep 0.3; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view ai_dist dist_tx can_vloop rear_view_inline 2>/dev/null; sleep 0.5; mkdir -p $RG_REMOTE; exit 0"
 scp "${SSH_OPTS[@]}" "$RG_DIR"/build/* "root@$ip:$RG_REMOTE/" >/dev/null
 echo "deployed to $ip:$RG_REMOTE"
 if [ "$SUP" = plms ]; then bash "$RG_DIR/scripts/plms_put.sh"; else echo "RG_SUP=builtin: PLMS not copied (the supervisor restarts cam_drv)"; fi

@@ -81,17 +81,27 @@ static void start_scr(void) {
  * isolated configuration. ai_dist gets, before exec: SCHED_SPORADIC priority AI_PRIO with a budget, RLIMIT_AS (RG_AI_MEM_MB) and
  * RLIMIT_CORE 0 (a crash must not fill the small /data partition with a core file). It is restarted when it exits (not when it exits
  * with status 3 = model cannot be loaded) and killed when its heartbeat stops for AI_WD_NS. dist_tx runs at priority TX_PRIO. */
-static int ai_mode = 1;                     /* 0 off, 1 auto, 2 on */
+/* RG_AI=inline (control configuration of test C9b only, never the default): no ai_dist; rear_view_inline (rear_view with the same
+ * detector linked in, see rear_view.c RG_INLINE) is started and restarted instead of rear_view; dist_tx and the CAN device as usual.
+ * Missing files are an error. C->ai_mode = 2 tells the test harness. */
+static int ai_mode = 1;                     /* 0 off, 1 auto, 2 on, 3 inline */
+static const char *view_bin = "rear_view";
 static const ai_shm_t *AS;
 static int64_t t_ai_spawn;
 static int ai_ok(void) {
-    return access(BASE "ai_dist", X_OK) == 0 && access(BASE "dist_tx", X_OK) == 0 && access(BASE "ai/nanodet-plus-m_416.param", R_OK) == 0 &&
-           access(BASE "ai/nanodet-plus-m_416.bin", R_OK) == 0;
+    return access(ai_mode == 3 ? BASE "rear_view_inline" : BASE "ai_dist", X_OK) == 0 && access(BASE "dist_tx", X_OK) == 0 &&
+           access(BASE "ai/nanodet-plus-m_416.param", R_OK) == 0 && access(BASE "ai/nanodet-plus-m_416.bin", R_OK) == 0;
 }
 static void check_ai(void) {   /* before anything is started */
     const char *e = getenv("RG_AI");
-    ai_mode = !e || !*e || !strcmp(e, "auto") ? 1 : !strcmp(e, "off") ? 0 : !strcmp(e, "on") ? 2 : 1;
+    ai_mode = !e || !*e || !strcmp(e, "auto") ? 1 : !strcmp(e, "off") ? 0 : !strcmp(e, "on") ? 2 : !strcmp(e, "inline") ? 3 : 1;
     shm_unlink(AI_SHM);                                     /* no result from an earlier run may survive into this one */
+    if (ai_mode == 3 && !strcmp(mode, "iso")) {
+        if (ai_ok()) { view_bin = "rear_view_inline"; return; }
+        fprintf(stderr, "supervisor: ERROR RG_AI=inline needs " BASE "rear_view_inline, dist_tx and the model files in " BASE "ai/ (make build deploy with the AI)\n");
+        host_event(C, "supervisor: ERROR RG_AI=inline files missing on the target"); exit(3);
+    }
+    if (ai_mode == 3) ai_mode = 0;
     if (!ai_mode || ai_ok()) return;
     fprintf(stderr, "supervisor: %s AI distance not available: " BASE "ai_dist, dist_tx or the model files in " BASE "ai/ are missing. "
                     "Run `make deploy` (copies the model from ~/dl, see docs/install.md) or set RG_AI=off.%s\n",
@@ -195,16 +205,18 @@ int main(int argc, char **argv) {
     check_ai();
     C->pid_gear = spawn("gear_svc", NULL, NULL);
     if (plms) start_plms(); else start_cam();
-    if (!C->mono) C->pid_view = spawn("rear_view", NULL, NULL);
+    if (!C->mono) C->pid_view = spawn(view_bin, NULL, NULL);
     start_info();
     if (scr_mode && !C->mono) start_scr();                 /* last, and only in the isolated configuration */
     if (C->mono) ai_mode = 0;
-    C->ai_mode = ai_mode ? 1 : 0;
-    if (ai_mode) { start_ai(); start_can(); start_tx(); }
+    C->ai_mode = ai_mode == 3 ? 2 : ai_mode ? 1 : 0;
+    if (ai_mode == 3) { start_can(); start_tx(); }          /* inline: the AI is inside rear_view_inline, no ai_dist */
+    else if (ai_mode) { start_ai(); start_can(); start_tx(); }
     pthread_t th; pthread_create(&th, NULL, probe, NULL); pthread_create(&th, NULL, monitor, NULL);
     host_event(C, C->mono ? "supervisor: stack up (MONO baseline: rear view inside infotainment)" : "supervisor: stack up (isolated: gear_svc, cam_drv, rear_view, infotainment)");
     if (C->pid_scr > 0) host_event(C, "supervisor: QNX Screen output on (screen_view, priority 12, view via vncserv TCP 5900)");
-    if (C->ai_mode) host_event(C, "supervisor: AI distance on (ai_dist priority 11 SCHED_SPORADIC + RLIMIT_AS, dist_tx priority 12)");
+    if (C->ai_mode == 2) host_event(C, "supervisor: CONTROL CONFIGURATION RG_AI=inline: AI inside rear_view (rear_view_inline, no separate process, no budget)");
+    else if (C->ai_mode) host_event(C, "supervisor: AI distance on (ai_dist priority 11 SCHED_SPORADIC + RLIMIT_AS, dist_tx priority 12)");
     host_event(C, plms ? "supervisor: cam_drv restarts by QNX PLMS (supervisor detects stalls and kills)" : "supervisor: cam_drv restarts by the supervisor itself (RG_SUP=builtin)");
     for (;;) {
         int st; pid_t p = waitpid(-1, &st, 0);
@@ -218,7 +230,7 @@ int main(int argc, char **argv) {
             else { start_cam(); snprintf(e, sizeof(e), "supervisor: cam_drv died -> restarted"); }
             host_event(C, e);
         } else if (p == C->pid_gear) { C->pid_gear = spawn("gear_svc", NULL, NULL); C->restarts_gear++; }
-        else if (p == C->pid_view) { C->pid_view = spawn("rear_view", NULL, NULL); C->restarts_view++; host_event(C, "supervisor: rear_view died -> restarted"); }
+        else if (p == C->pid_view) { C->pid_view = spawn(view_bin, NULL, NULL); C->restarts_view++; host_event(C, "supervisor: rear_view died -> restarted"); }
         else if (p == C->pid_info) { start_info(); C->restarts_info++; host_event(C, "supervisor: infotainment died -> restarted"); }
         else if (p == C->pid_scr) {                         /* best effort: screen_view waits 1 s before exiting on an error */
             if (++C->restarts_scr <= 30) start_scr(); else { C->pid_scr = 0; host_event(C, "supervisor: screen_view keeps failing, Screen output stopped"); }

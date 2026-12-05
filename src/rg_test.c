@@ -4,6 +4,7 @@
  *   rg_test c7    <A|B|C> <n> <seed>                  (CPU budget cap test, see run_c7)
  *   rg_test c8    <crash|spin|block|none> <n> <seed>  (driver faults, see run_c8)
  *   rg_test c9    <none|crash|spin|block|mem> <n> <seed>  (AI distance coexistence, see run_c9; RG_AI=off for the N0 baseline)
+ *                 (RG_AI=inline: control test C9b, the AI inside rear_view; a reset between phases then kills rear_view_inline)
  * Environment RG_SUP: plms (default) = QNX PLMS restarts cam_drv; builtin = the supervisor restarts it itself. Printed in CFG as sup=.
  * Output (stdout, times in ns of CLOCK_MONOTONIC of this VM):
  *   CFG ...
@@ -28,7 +29,7 @@ static void start_stack(const char *mode, int init_ms, const char *host) {
         ctl_t *c = NULL; int fd = shm_open(SHM_NAME, O_RDWR, 0666); if (fd >= 0) { c = mmap(NULL, sizeof(ctl_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd); if (c == MAP_FAILED) c = NULL; }
         if (c) { C = c; if (C->cam_gen && C->info_ready && C->pid_sup == p) { up = 1; break; } } sleep_ns(10000000); }
     if (!up) { fprintf(stderr, "rg_test: stack did not start within 10 s (camera driver or infotainment not up)\n"); printf("ERROR stack did not start\n"); fflush(stdout); kill(p, SIGKILL);
-        int r = system("slay -9 -f plms gear_svc cam_drv rear_view infotainment screen_view ai_dist dist_tx can_vloop >/dev/null 2>&1"); (void)r; exit(1); }   /* they hold our stdout (ssh) */
+        int r = system("slay -9 -f plms gear_svc cam_drv rear_view infotainment screen_view ai_dist dist_tx can_vloop rear_view_inline >/dev/null 2>&1"); (void)r; exit(1); }   /* they hold our stdout (ssh) */
 }
 /* Evidence of who (re)started cam_drv: name of the parent process of the running cam_drv, from /proc/<pid>/exefile. */
 static const char *cam_parent(void) {
@@ -200,13 +201,13 @@ static int ai_ready(int64_t since, int64_t tmo) {   /* an ai_dist started after 
     int64_t until = now_ns() + tmo;
     while (now_ns() < until) {
         const ai_shm_t *a = ai_map();
-        if (a && C->pid_ai > 0 && a->t_start > since && a->t_ready > since && now_ns() - a->t_beat < 100000000LL && !a->fault) return 1;
+        if (a && (C->ai_mode == 2 ? C->pid_view : C->pid_ai) > 0 && a->t_start > since && a->t_ready > since && now_ns() - a->t_beat < 100000000LL && !a->fault) return 1;
         sleep_ns(5000000LL);
     }
     return 0;
 }
-static int ai_reset(void) {   /* kill the (possibly faulty) ai_dist; the supervisor restarts it */
-    int64_t t = now_ns(); pid_t p = C->pid_ai;
+static int ai_reset(void) {   /* kill the (possibly faulty) ai_dist (RG_AI=inline: rear_view_inline, C9b); the supervisor restarts it */
+    int64_t t = now_ns(); pid_t p = C->ai_mode == 2 ? C->pid_view : C->pid_ai;
     if (p > 0) kill(p, SIGKILL);
     return ai_ready(t, 8000000000LL);
 }
@@ -217,7 +218,7 @@ static int run_c9(const char *cond, int n) {
     if (ai) { int r = ai_ready(0, 15000000000LL); printf("AIREADY %d t_ready=%lld\n", r, AI ? (long long)AI->t_ready : -1LL); }
     for (int ep = 1; ep <= n; ep++) {
         int healthy = wait_cam_healthy(0), aiok = ai ? (k ? ai_reset() : ai_ready(0, 8000000000LL)) : 0;
-        int rs_ai0 = C->restarts_ai; pid_t view0 = C->pid_view;
+        int rs_ai0 = C->restarts_ai, rs_view0 = C->restarts_view; pid_t view0 = C->pid_view;
         sleep_ns(500000000LL);
         /* phase 1 */
         send_R(cond, "P1", ep); sleep_ns(1200000000LL);
@@ -238,9 +239,9 @@ static int run_c9(const char *cond, int n) {
         sleep_ns(2500000000LL); send_D();
         while (now_ns() < tR + 3000000000LL) sleep_ns(5000000LL);
         int64_t ack2 = AI && AI->t_fault > K2 ? AI->t_fault : -1;
-        printf("EP %d %s ai=%d K1=%lld K2=%lld R2=%lld d=%lld ack1=%lld ack2=%lld mem_mb1=%u mem_mb2=%u spin_prio1=%u spin_prio2=%u rs_ai=%d ai_wd_kill=%lld view_same=%d view_alive=%d sup_alive=%d\n",
+        printf("EP %d %s ai=%d K1=%lld K2=%lld R2=%lld d=%lld ack1=%lld ack2=%lld mem_mb1=%u mem_mb2=%u spin_prio1=%u spin_prio2=%u rs_ai=%d rs_view=%d ai_wd_kill=%lld view_same=%d view_alive=%d sup_alive=%d\n",
                ep, cond, ai, (long long)K1, (long long)K2, (long long)tR, (long long)d, (long long)ack1, (long long)ack2, mem1, AI ? AI->mem_mb : 0, sp1, AI ? AI->spin_prio : 0,
-               C->restarts_ai - rs_ai0, (long long)C->t_ai_kill, C->pid_view == view0, C->pid_view > 0 && kill(C->pid_view, 0) == 0, kill(C->pid_sup, 0) == 0);
+               C->restarts_ai - rs_ai0, C->restarts_view - rs_view0, (long long)C->t_ai_kill, C->pid_view == view0, C->pid_view > 0 && kill(C->pid_view, 0) == 0, kill(C->pid_sup, 0) == 0);
         fflush(stdout);
         if (k && ai) ai_reset();
         sleep_ns(800000000LL);

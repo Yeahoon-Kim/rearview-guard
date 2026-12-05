@@ -12,9 +12,9 @@ RG_AI ?= auto
 export RG_AI
 export RG_SCREEN
 export RG_SUP
-.PHONY: help build vm-start vm-stop deploy demo test bench c4 c7 c8 c9 clean setup-host setup-vm
+.PHONY: help build vm-start vm-stop deploy demo test bench c4 c7 c8 c9 c9b clean setup-host setup-vm
 help:
-	@echo "make setup-host | setup-vm | vm-start | build | deploy | demo | test | bench | c4 | c7 | c8 | c9 | vm-stop | clean   [RG_SUP=plms|builtin, now: $(RG_SUP); RG_SCREEN=auto|on|off, now: $(RG_SCREEN); RG_AI=auto|on|off, now: $(RG_AI)]"
+	@echo "make setup-host | setup-vm | vm-start | build | deploy | demo | test | bench | c4 | c7 | c8 | c9 | c9b | vm-stop | clean   [RG_SUP=plms|builtin, now: $(RG_SUP); RG_SCREEN=auto|on|off, now: $(RG_SCREEN); RG_AI=auto|on|off, now: $(RG_AI)]"
 setup-host:   ; bash scripts/setup_host.sh
 setup-vm:     ; bash scripts/setup_vm.sh
 vm-start:     ; bash scripts/vm.sh start
@@ -28,4 +28,6 @@ c4:           ; bash scripts/c4.sh $(or $(N),30) $(or $(REPS),3)
 c7:           ; bash scripts/c7.sh $(or $(N),30) $(or $(REPS),3)
 c8:           ; bash scripts/c8.sh $(or $(N),30) $(or $(REPS),3)
 c9:           ; bash scripts/c9.sh $(or $(N),30) $(or $(REPS),3)
+# C9b control test: the AI inside rear_view (RG_AI=inline, set by the script itself; never the default). About 35 min.
+c9b:          ; bash scripts/c9b.sh $(or $(N),30) $(or $(REPS),1)
 clean:        ; rm -rf build results/smoke

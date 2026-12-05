@@ -24,6 +24,7 @@ make demo            # then open http://localhost:7831
 make bench           # isolated vs monolithic table, a few minutes (make bench N=4: short run, about 3 min)
 make c4              # C4 matrix (30 x 3), about 90 minutes in short chunks (make c4 N=3 REPS=1: about 3 min)
 make c9              # AI distance coexistence (6 conditions x 30 x 3), about 2 hours; needs the AI installed (make c9 N=2 REPS=1: about 5 min)
+make c9b             # control: the AI inside rear_view (RG_AI=inline, 4 conditions x 30), about 35 minutes; needs the AI installed
 make vm-stop
 ```
 Restart option: by default (`RG_SUP=plms`) QNX PLMS restarts the camera driver. To use our supervisor's own restart instead (no PLMS needed), add `RG_SUP=builtin` to every make command, e.g. `make deploy test demo RG_SUP=builtin`, or `export RG_SUP=builtin`. `make c8` always runs both.

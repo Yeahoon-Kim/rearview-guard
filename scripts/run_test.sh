@@ -9,7 +9,7 @@
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 OUT=$1; TAG=$2; shift 2; mkdir -p "$OUT"
-STOP="slay -9 -f plms 2>/dev/null; slay -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view ai_dist dist_tx can_vloop 2>/dev/null; sleep 0.3; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view ai_dist dist_tx can_vloop 2>/dev/null; exit 0"
+STOP="slay -9 -f plms 2>/dev/null; slay -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view ai_dist dist_tx can_vloop rear_view_inline 2>/dev/null; sleep 0.3; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view ai_dist dist_tx can_vloop rear_view_inline 2>/dev/null; exit 0"
 vm_ssh "$STOP"
 VID=""; case "${RG_CAM:-default}" in raw:*) VID=--video;; esac   # a picture / video source cannot be compared with the synthetic frame
 python3 "$RG_DIR/host/viewer.py" --http-port 0 --csv "$OUT/$TAG.csv" $VID & V=$!

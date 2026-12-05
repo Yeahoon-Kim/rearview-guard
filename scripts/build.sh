@@ -26,8 +26,16 @@ if [ "$AI" != off ] && [ "$ARCH" = x86_64 ] && [ -f "$NCNN_QNX/lib/libncnn.a" ];
   x86_64-pc-nto-qnx8.0.0-g++ -O2 -std=gnu++11 -Wall -Wno-unused-function -ffunction-sections -fdata-sections -Isrc -I"$NCNN_QNX/include/ncnn" \
     -o build/ai_dist src/ai_dist.cpp "$NCNN_QNX/lib/libncnn.a" -Wl,--gc-sections -lsocket
   x86_64-pc-nto-qnx8.0.0-strip build/ai_dist
+  # Control configuration for test C9b (RG_AI=inline only): rear_view with the same detector linked in (src/ai_inline.cpp).
+  # The default rear_view above is built without -DRG_INLINE and contains none of it.
+  T=$(mktemp -d)
+  qcc -V$V -O2 -Wall -Wextra -Wno-unused-function -Wno-incompatible-pointer-types -DRG_INLINE -Isrc -c -o "$T/rv.o" src/rear_view.c
+  x86_64-pc-nto-qnx8.0.0-g++ -O2 -std=gnu++11 -Wall -Wno-unused-function -ffunction-sections -fdata-sections -Isrc -I"$NCNN_QNX/include/ncnn" \
+    -c -o "$T/ai_inline.o" src/ai_inline.cpp
+  x86_64-pc-nto-qnx8.0.0-g++ -o build/rear_view_inline "$T/rv.o" "$T/ai_inline.o" "$NCNN_QNX/lib/libncnn.a" -Wl,--gc-sections -lsocket
+  x86_64-pc-nto-qnx8.0.0-strip build/rear_view_inline; rm -rf "$T"
 else
-  rm -f build/ai_dist
+  rm -f build/ai_dist build/rear_view_inline
   msg="ai_dist not built (ncnn for QNX not found at $NCNN_QNX: run scripts/ai_download.sh and scripts/build_ncnn.sh; or RG_AI=off; x86_64 only)"
   [ "$AI" = on ] && { echo "ERROR: $msg" >&2; exit 1; }
   echo "NOTE: $msg. Everything else works without it."
