@@ -111,6 +111,15 @@ Recovery = fault -> new driver registered. **The restart can be done by the QNX 
 
 Because the result was the same, **PLMS is now the default restart for `cam_drv`** (`make deploy` copies it to the VM); `RG_SUP=builtin` keeps the own-supervisor restart. Each test run now logs which process started the running driver (`PAR ... cam_parent=plms` lines in the run logs, read from `/proc/<parent pid>/exefile`); the C8 measurement above predates this and has only indirect evidence (new driver pid each time, the supervisor never calls its restart code in this configuration). Limits: PLMS is not part of the mkqnximage VM image; `scripts/plms_put.sh` (run by `make deploy`) copies it from the installed SDP (packages `com.qnx.qnx800.target.qplms` and `.qplms.utils`). Its configuration syntax was **inferred** from `plms -d` and the binary because the SDP has no PLMS documentation or example; the configuration passes the `plms -d` dry run, but we have not checked it against QNX documentation. Using PLMS here is not a safety certification claim.
 
+### 6. Shown through QNX Screen (optional output, default on if the SDP has it; details `docs/architecture.md` section 10)
+The rear view is also drawn into a **QNX Screen** window inside the VM: the live picture, or a red CAMERA FAULT screen with the reason and no old picture.
+
+| gear R, live picture (`RG_CAM=scene`) | latched camera fault: warning, no old picture |
+|---|---|
+| ![QNX Screen output, live](docs/screen_demo.png) | ![QNX Screen output, camera fault](docs/screen_demo_warning.png) |
+
+What this is: the QNX graphics/composition service (Screen, `libscreen`) with its **software** blitter (`screen-sw`) on a **virtual display**, seen from the host through QNX `vncserv` (screenshots taken with `host/rfb_grab.py`). What it is not: a real display, GPU or hardware scan-out (the SDP installed here has no graphics board-support package), and it is not part of the measured `T_img`, which still ends at `rear_view`'s UDP send. The Screen output is a separate process at priority 12 (below every safety-path process) that only reads a shared-memory copy `rear_view` makes after each send; `rear_view` never waits for it, so a slow, hung or crashed Screen side cannot delay or change the rear view. With the Screen output running, `make test` (3/3) and short `make bench`/`make c4` runs passed (Verification status). `RG_SCREEN=off` turns it off.
+
 ## How it is built
 See `docs/architecture.md`. Short version:
 
@@ -123,13 +132,13 @@ See `docs/architecture.md`. Short version:
                                           QNX PLMS (50)
  infotainment(10) = the thing that fails (frozen / hung / crashed / slow start)
 ```
-QNX features used: resource manager (`/dev/rg_cam0`), process isolation and message passing, fixed priorities (SCHED_RR), PLMS (restart service for the driver, default) and `waitpid` death notification and restart for the other processes, POSIX shared memory for the gear state; in test C7 also `SCHED_SPORADIC` (CPU budget cap).
+QNX features used: resource manager (`/dev/rg_cam0`), process isolation and message passing, fixed priorities (SCHED_RR), PLMS (restart service for the driver, default) and `waitpid` death notification and restart for the other processes, POSIX shared memory for the gear state, QNX Screen (`libscreen`, software compositing on a virtual display) and `vncserv` for the optional on-target picture; in test C7 also `SCHED_SPORADIC` (CPU budget cap).
 
 ## Install and run
 Requirements: Ubuntu 22.04+ or WSL2 Ubuntu, **QNX Software Development Platform 8.0** (free non-commercial license; not included) including its PLMS packages (`com.qnx.qnx800.target.qplms`, `.qplms.utils`; they were part of our SDP install), QEMU with KVM, Python 3 (standard library only). Details and the clean-install procedure: `docs/install.md`.
 ```
 make setup-host setup-vm vm-start   # once: packages, QNX VM (mkqnximage), boot
-make deploy                          # build with qcc + copy to the VM, plus QNX PLMS from the SDP (stops with a clear error if missing)
+make deploy                          # build with qcc + copy to the VM, plus QNX PLMS (stops with a clear error if missing) and QNX Screen (optional) from the SDP
 make demo                            # one-line demo; open http://localhost:7831
 make test                            # 1-2 min pass/fail check
 make bench                           # isolated vs monolithic table (make bench N=4 for a short run)
@@ -138,6 +147,7 @@ make c7                              # CPU budget cap A/B/C (about 30 min; make 
 make c8                              # PLMS restart vs. supervisor restart (about 60 min; make c8 N=3 REPS=1 for a 5 min run)
 ```
 Restart option `RG_SUP` (default `plms`): `make deploy test RG_SUP=builtin` (or `RG_SUP=builtin` for demo/bench/c4/c7) uses the own-supervisor restart of the camera driver and does not need PLMS. `make c8` always runs both.
+Screen output option `RG_SCREEN` (default `auto`): draw the rear view into a QNX Screen window in the VM if `make deploy` found Screen in the SDP (view: any VNC viewer to `<VM IP>:5900`, or `python3 host/rfb_grab.py <VM IP> 5900 shot.png`); `off` = never, `on` = required. Without Screen in the SDP everything else works and a note is printed.
 Camera source options (`RG_CAM`, default = the plain synthetic square used for all measurements): `RG_CAM=scene make demo` shows a synthetic reversing scene (guide lines, an obstacle that approaches, frame number and time stamped on every frame, so a frozen picture is visible at a glance); `RG_CAM=raw:/data/home/root/rg/clip.raw` plays a real video converted by `scripts/video_to_raw.sh clip.mp4` (needs ffmpeg; run the viewer with `--video`; no video is included in this repository). Frame size, 30 fps and the freshness rules are identical for all sources; the pre-registered tests were measured with the default source and the scene source was re-checked with a short C4 run (all frames verified, warnings 235-251 ms).
 
 Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|crash`, `cam crash|spin|block|freeze|black|corrupt|clear`, `latch on|off`, `status`.
@@ -151,7 +161,7 @@ Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|cr
 
 ## Honest notes and limits
 - **Simulated faults.** Driver and head-unit faults are injected by hooks (signals, a fault command to the driver). They imitate bug shapes (NULL dereference, endless loop, lock held forever, frozen output, black frames) but are not real driver bugs.
-- **One VM, synthetic video.** A single QNX 8.0 virtual machine on one PC, a synthetic 256x192 grayscale camera at 30 fps, no real camera, no display hardware: the "display path" ends at a UDP packet to a host viewer. Timing around a few milliseconds is not reliable on this VM; the 2.0 s and 500 ms margins are hundreds of times larger.
+- **One VM, synthetic video.** A single QNX 8.0 virtual machine on one PC, a synthetic 256x192 grayscale camera at 30 fps, no real camera, no display hardware: the measured "display path" ends at a UDP packet to a host viewer. The QNX Screen output (section 6) is software rendering on a virtual display viewed through VNC, after that measured point; it shows the picture goes through the QNX graphics stack, not real display timing. Timing around a few milliseconds is not reliable on this VM; the 2.0 s and 500 ms margins are hundreds of times larger.
 - **FMVSS is our summary.** We read 49 CFR 571.111 S5.5.3 as "image within 2.0 s of the start of a backing event" and S14.2 as a test that starts with the camera system powered down. This is an interpretation for engineering purposes, not legal text and not a conformance claim; the project does not test the real compliance procedure.
 - **The baseline is a model.** Monolithic = rear view inside the infotainment process (our reading of recall descriptions). It uses the same freshness filter, so stale-picture suppression is not what separates the two; availability and the warning path are. Its failures under "5 s restart" depend on the assumed slow start-up (recalls describe 6 to 11 s).
 - **The Linux comparison** was run in a separate research harness (QEMU Ubuntu guests, a kernel module we wrote, a hardening we designed); an independent kernel expert may harden better. It is not reproduced by `make bench`.
@@ -165,10 +175,11 @@ Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|cr
 - After PLMS became the default (2026-12-05, author machine): `make test` 3/3 with PLMS (all `PAR` lines `cam_parent=plms`) and 3/3 with `RG_SUP=builtin` (`cam_parent=supervisor`); `make demo` all 8 steps (driver restarts reported as "PLMS restarted cam_drv"; the latched freeze kept the warning until release); `make bench N=4`: isolated 100% in all 7 rows, monolithic 0% for frozen / hang / crash; `make c4 N=3 REPS=1`: verdict PASS, warnings 231 to 264 ms, 0 stale / bad / repeated frames; `make c8 N=3 REPS=1`: PASS (recovery p50 PLMS 34 / 228 / 278 ms, own supervisor 36 / 234 / 233 ms for crash / spin / block), and every logged driver parent matched the configuration (plms 15/15, supervisor 15/15). These are short runs (n = 3 to 6 per row), not a re-measurement of the tables. A missing PLMS gives a clear error in `make deploy` (SDP) and in `make test` (VM), checked by removing it.
 - A clean-install test (fresh Linux user, fresh `git clone`, new VM image; details and what is not covered: `docs/install_test_report.md`) passed build, deploy (including the PLMS copy from the SDP), `make test`, `make demo`, a small `make bench`, short `make c4` and `make c8`, and the `RG_SUP=builtin` option, with PLMS as the default (2026-12-05; an earlier pass with the own-supervisor default also passed).
 - The results were produced by the code in this repository, but an independent reviewer has not yet re-checked them. The pre-registered C4 criterion is in the project plan, not in this repository.
+- QNX Screen output (2026-12-05, author machine, default `RG_SCREEN=auto`, PLMS default): `make test` 3/3 with `screen_view` running (`PAR ... screen_view_pid=<pid> restarts_screen_view=0`) and 3/3 with `RG_SCREEN=off`; `make bench N=2`: isolated 2/2 (6/6 for crash) = 100% in all 7 rows (p50 4.0 to 8.0 ms, max 8 to 71 ms), monolithic 0% for frozen / hang / crash, 100% for driver faults; `make c4 N=2 REPS=1`: PASS, warnings 227 to 255 ms, 0 stale / bad / repeated frames, 0 false warnings. `screen_view` ran in all 20 isolated runs without a restart. These runs are far too small to show that `T_img` is statistically unchanged; that it cannot be changed follows from the construction (stamped before the copy, lower priority, no waiting), and the small runs show no visible difference from the published numbers. Not tested with Screen on: full-size bench/c4/c7/c8, `make demo` end to end, the clean-install test, and a viewer other than `host/rfb_grab.py`. Fallback checked: with the Screen files missing, `RG_SCREEN=auto` runs the stack without Screen output and a note, `RG_SCREEN=on` stops with an error.
 - Not covered: aarch64 build (`scripts/build.sh aarch64le` exists, untested), real hardware, real camera.
 
 ## License
 MIT (see `LICENSE`) for everything except `linux-comparison/km/rccam.c`, a Linux kernel module that is licensed **GPL-2.0** (see `linux-comparison/km/LICENSE-GPL-2.0.md`). The QNX SDP is not included and is licensed separately.
 
 ## Repository layout
-`src/` QNX C sources | `host/` viewer and analysis (Python) | `scripts/` build, VM, demo, tests | `docs/` architecture, install, Linux comparison | `linux-comparison/` Linux-side research harness | `results/` measurement outputs.
+`src/` QNX C sources | `host/` viewer, analysis and VNC screenshot tool (Python) | `scripts/` build, VM, demo, tests | `docs/` architecture, install, Linux comparison | `linux-comparison/` Linux-side research harness | `results/` measurement outputs.

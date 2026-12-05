@@ -1,6 +1,7 @@
 /* supervisor: starts the stack and keeps it alive, priority 50 (above every other component).
  *   supervisor [iso|mono] [info_init_ms] [host_ip] [plms|builtin]
- * - Starts gear_svc, cam_drv, rear_view (iso only) and infotainment at once (staged start: nothing waits for the head unit).
+ * - Starts gear_svc, cam_drv, rear_view (iso only) and infotainment at once (staged start: nothing waits for the head unit), then
+ *   the optional QNX Screen output screen_view (iso only, priority 12, RG_SCREEN=auto|on|off, see check_screen()).
  * - A process that exits is restarted immediately (waitpid).
  * - A process that is alive but not working is found by an active probe: every 100 ms read one frame from /dev/rg_cam0 the way
  *   rear_view does; if a started probe has not finished after 300 ms (blocked) or the frame sequence has not advanced for 300 ms
@@ -46,6 +47,31 @@ static void start_plms(void) {   /* PLMS daemonizes itself; the forked child exi
               "-s", "cam_drv", BASE "rg_plms.cfg", (char *)NULL);
         perror("supervisor: exec plms"); _exit(127);
     }
+}
+/* Optional QNX Screen output (environment RG_SCREEN): auto (default) = start screen_view if it and the Screen files copied by
+ * `make deploy` are on the target, otherwise say so and run without it; on = the same but missing files are an error; off = never.
+ * screen_view runs at priority 12 (below every safety-path process) and only reads rear_view's display mailbox, so starting,
+ * restarting or losing it does not affect the rear view. It is started after the safety-path processes. */
+static int scr_mode = 1;                    /* 0 off, 1 auto, 2 on */
+static int scr_ok(void) {
+    return access(BASE "screen_view", X_OK) == 0 && access(BASE "screen/screen", X_OK) == 0 && access(BASE "screen/screen.conf", R_OK) == 0 &&
+           access(BASE "screen/libscreen.so.1", R_OK) == 0;
+}
+static void check_screen(void) {   /* before anything is started */
+    const char *e = getenv("RG_SCREEN");
+    scr_mode = !e || !*e || !strcmp(e, "auto") ? 1 : !strcmp(e, "off") ? 0 : !strcmp(e, "on") ? 2 : 1;
+    if (!scr_mode || scr_ok()) return;
+    fprintf(stderr, "supervisor: %s QNX Screen output not available: " BASE "screen_view or the Screen files in " BASE "screen/ are missing. "
+                    "Run `make deploy` (copies Screen from the QNX SDP) or set RG_SCREEN=off.%s\n",
+            scr_mode == 2 ? "ERROR" : "NOTE", scr_mode == 2 ? "" : " Continuing without Screen output.");
+    host_event(C, scr_mode == 2 ? "supervisor: ERROR QNX Screen output missing on the target (RG_SCREEN=on)" : "supervisor: QNX Screen output not available, continuing without it");
+    if (scr_mode == 2) exit(3);
+    scr_mode = 0;
+}
+static void start_scr(void) {
+    pid_t p = fork();
+    if (p == 0) { set_rr(12); setenv("LD_LIBRARY_PATH", BASE "screen", 1); execl(BASE "screen_view", "screen_view", (char *)NULL); _exit(127); }   /* low priority before exec; libscreen from BASE screen/ */
+    C->pid_scr = p;
 }
 static void *monitor(void *a) {
     (void)a; int last_gen = 0;
@@ -99,12 +125,15 @@ int main(int argc, char **argv) {
     C->pid_sup = getpid(); C->t_sup_start = now_ns();
     plms = !(argc > 4 && !strcmp(argv[4], "builtin")); C->sup_plms = plms;   /* default: PLMS restarts cam_drv */
     if (plms) check_plms();
+    check_screen();
     C->pid_gear = spawn("gear_svc", NULL, NULL);
     if (plms) start_plms(); else start_cam();
     if (!C->mono) C->pid_view = spawn("rear_view", NULL, NULL);
     start_info();
+    if (scr_mode && !C->mono) start_scr();                 /* last, and only in the isolated configuration */
     pthread_t th; pthread_create(&th, NULL, probe, NULL); pthread_create(&th, NULL, monitor, NULL);
     host_event(C, C->mono ? "supervisor: stack up (MONO baseline: rear view inside infotainment)" : "supervisor: stack up (isolated: gear_svc, cam_drv, rear_view, infotainment)");
+    if (C->pid_scr > 0) host_event(C, "supervisor: QNX Screen output on (screen_view, priority 12, view via vncserv TCP 5900)");
     host_event(C, plms ? "supervisor: cam_drv restarts by QNX PLMS (supervisor detects stalls and kills)" : "supervisor: cam_drv restarts by the supervisor itself (RG_SUP=builtin)");
     for (;;) {
         int st; pid_t p = waitpid(-1, &st, 0);
@@ -120,6 +149,9 @@ int main(int argc, char **argv) {
         } else if (p == C->pid_gear) { C->pid_gear = spawn("gear_svc", NULL, NULL); C->restarts_gear++; }
         else if (p == C->pid_view) { C->pid_view = spawn("rear_view", NULL, NULL); C->restarts_view++; host_event(C, "supervisor: rear_view died -> restarted"); }
         else if (p == C->pid_info) { start_info(); C->restarts_info++; host_event(C, "supervisor: infotainment died -> restarted"); }
+        else if (p == C->pid_scr) {                         /* best effort: screen_view waits 1 s before exiting on an error */
+            if (++C->restarts_scr <= 30) start_scr(); else { C->pid_scr = 0; host_event(C, "supervisor: screen_view keeps failing, Screen output stopped"); }
+        }
         pthread_mutex_unlock(&m);
     }
     return 0;

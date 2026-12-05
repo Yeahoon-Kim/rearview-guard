@@ -3,10 +3,14 @@
 # RG_SUP=builtin: our supervisor restarts it itself (the configuration of the published bench/C4/C7 tables).
 #   e.g.  make deploy test RG_SUP=builtin      (c8 always runs both configurations)
 RG_SUP ?= plms
+# RG_SCREEN=auto (default): also draw the rear view into a QNX Screen window (screen-sw virtual display, view via VNC to the VM
+#   port 5900) if `make deploy` found Screen in the SDP; otherwise run without it. RG_SCREEN=on: Screen required. RG_SCREEN=off: never.
+RG_SCREEN ?= auto
+export RG_SCREEN
 export RG_SUP
 .PHONY: help build vm-start vm-stop deploy demo test bench c4 c7 c8 clean setup-host setup-vm
 help:
-	@echo "make setup-host | setup-vm | vm-start | build | deploy | demo | test | bench | c4 | c7 | c8 | vm-stop | clean   [RG_SUP=plms|builtin, now: $(RG_SUP)]"
+	@echo "make setup-host | setup-vm | vm-start | build | deploy | demo | test | bench | c4 | c7 | c8 | vm-stop | clean   [RG_SUP=plms|builtin, now: $(RG_SUP); RG_SCREEN=auto|on|off, now: $(RG_SCREEN)]"
 setup-host:   ; bash scripts/setup_host.sh
 setup-vm:     ; bash scripts/setup_vm.sh
 vm-start:     ; bash scripts/vm.sh start

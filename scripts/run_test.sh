@@ -8,14 +8,14 @@
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 OUT=$1; TAG=$2; shift 2; mkdir -p "$OUT"
-STOP="slay -9 -f plms 2>/dev/null; slay -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms 2>/dev/null; sleep 0.3; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms 2>/dev/null; exit 0"
+STOP="slay -9 -f plms 2>/dev/null; slay -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view 2>/dev/null; sleep 0.3; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment rg_test hog plms screen_view 2>/dev/null; exit 0"
 vm_ssh "$STOP"
 python3 "$RG_DIR/host/viewer.py" --http-port 0 --csv "$OUT/$TAG.csv" & V=$!
 P=""; if [ "${RG_PING:-0}" = 1 ]; then ping -D -i 0.2 -n "$(vm_ip)" > "$OUT/$TAG.ping.txt" 2>&1 & P=$!; fi
 sleep 0.7
 ip=$(vm_ip)
 timeout "${RG_TIMEOUT:-0}" ssh "${SSH_OPTS[@]}" -o ServerAliveInterval=5 -o ServerAliveCountMax=6 -n "root@$ip" \
-  "RG_HOST=$RG_HOST_IP RG_CAM=${RG_CAM:-default} RG_SUP=${RG_SUP:-plms} $RG_REMOTE/rg_test $*" > "$OUT/$TAG.drv.txt"
+  "RG_HOST=$RG_HOST_IP RG_CAM=${RG_CAM:-default} RG_SUP=${RG_SUP:-plms} RG_SCREEN=${RG_SCREEN:-auto} $RG_REMOTE/rg_test $*" > "$OUT/$TAG.drv.txt"
 rc=$?
 sleep 0.5; kill -TERM $V; wait $V 2>/dev/null
 [ -n "$P" ] && { kill -INT $P; wait $P 2>/dev/null; }

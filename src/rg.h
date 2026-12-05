@@ -1,6 +1,6 @@
 /* rg.h - shared definitions for Rearview Guard (QNX 8.0, x86_64 or aarch64).
  * Process map and priorities (SCHED_RR):
- *   supervisor 50 | gear_svc 48 | cam_drv 45 | rear_view 40 | infotainment 10 | rg_test 60 (test harness only)
+ *   supervisor 50 | gear_svc 48 | cam_drv 45 | rear_view 40 | screen_view 12 (optional QNX Screen output) | infotainment 10 | rg_test 60 (test harness only)
  * Time base: CLOCK_MONOTONIC of the QNX guest, everywhere. */
 #ifndef RG_H
 #define RG_H
@@ -78,9 +78,24 @@ typedef struct {
     volatile int32_t pid_cam_self, sup_plms;   /* cam_drv writes its own pid (needed when PLMS, not the supervisor, starts it); 1 = PLMS restarts cam_drv (C8) */
     volatile int64_t t_hog_start;             /* C7 load process: time its busy threads were created */
     volatile int32_t pid_cam_parent;          /* parent of the running cam_drv (evidence of who started it: plms or supervisor) */
+    volatile int32_t pid_scr, restarts_scr;   /* optional QNX Screen output process (screen_view), 0 = not running */
     char host_ip[32];
 } ctl_t;
 
+/* Display mailbox for the optional QNX Screen output (screen_view). rear_view copies what it has ALREADY sent on the display path
+ * (UDP, after t_send was stamped and sendto returned) into this shared memory; screen_view (low priority, separate process) reads it
+ * and draws it into a Screen window. Seqlock: gen is odd while rear_view writes; the reader retries. rear_view never waits for the
+ * reader, never reads anything back, and does not link libscreen, so the Screen path cannot delay or change the rear-view decisions. */
+#define DISP_SHM "/rg_disp"
+#define D_IDLE 0                          /* kind: not in R */
+#define D_FRAME 1                         /* kind: a fresh valid frame was sent (pix holds it) */
+#define D_WARN 2                          /* kind: a camera warning was sent (reason) */
+#define D_ENGAGED 3                       /* kind: gear R engaged, no picture sent yet */
+typedef struct {
+    volatile uint32_t gen, kind, rid, seq, reason, pad;
+    volatile int64_t t_cap, t_send;       /* frame capture time; time rear_view sent the frame / warning */
+    uint8_t pix[FRAME_BYTES];
+} disp_t;
 static inline int64_t now_ns(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec; }
 static inline void sleep_ns(int64_t ns) { if (ns <= 0) return; struct timespec ts = {ns / 1000000000LL, ns % 1000000000LL}; nanosleep(&ts, NULL); }
 static inline int set_rr(int prio) { struct sched_param sp; memset(&sp, 0, sizeof(sp)); sp.sched_priority = prio; return sched_setscheduler(0, SCHED_RR, &sp); }

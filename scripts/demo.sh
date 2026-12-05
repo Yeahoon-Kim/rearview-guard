@@ -7,11 +7,12 @@ source "$(dirname "$0")/env.sh"
 P=${DEMO_PAUSE:-4}
 step() { echo; echo "=== $*"; }
 ctl() { vm_ssh "$RG_REMOTE/rg_ctl $*"; }
-start_stack() { vm_ssh "slay -9 -f plms 2>/dev/null; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment 2>/dev/null; sleep 0.5; RG_CAM=${RG_CAM:-default} nohup $RG_REMOTE/supervisor $1 0 $RG_HOST_IP ${RG_SUP:-plms} </dev/null >/dev/null 2>&1 & sleep 1.5; exit 0"; }
+start_stack() { vm_ssh "slay -9 -f plms 2>/dev/null; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment screen_view 2>/dev/null; sleep 0.5; RG_CAM=${RG_CAM:-default} RG_SCREEN=${RG_SCREEN:-auto} nohup $RG_REMOTE/supervisor $1 0 $RG_HOST_IP ${RG_SUP:-plms} </dev/null >/dev/null 2>&1 & sleep 1.5; exit 0"; }
 python3 "$RG_DIR/host/viewer.py" --text & V=$!
 trap 'kill $V 2>/dev/null; bash "$RG_DIR/scripts/stackstop.sh" >/dev/null 2>&1' EXIT
 sleep 1
 echo ">>> open http://localhost:7831 in a browser (rear display). Rules: picture <= 2.0 s after R, never an old picture."
+[ "${RG_SCREEN:-auto}" != off ] && echo ">>> QNX Screen output in the VM (RG_SCREEN=${RG_SCREEN:-auto}): any VNC viewer to $(vm_ip):5900, or python3 host/rfb_grab.py $(vm_ip) 5900 shot.png"
 
 step "1. ISOLATED stack up (gear_svc, cam_drv, rear_view, infotainment as separate processes)"
 start_stack iso; ctl status

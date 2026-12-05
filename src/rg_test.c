@@ -27,7 +27,7 @@ static void start_stack(const char *mode, int init_ms, const char *host) {
         ctl_t *c = NULL; int fd = shm_open(SHM_NAME, O_RDWR, 0666); if (fd >= 0) { c = mmap(NULL, sizeof(ctl_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd); if (c == MAP_FAILED) c = NULL; }
         if (c) { C = c; if (C->cam_gen && C->info_ready && C->pid_sup == p) { up = 1; break; } } sleep_ns(10000000); }
     if (!up) { fprintf(stderr, "rg_test: stack did not start within 10 s (camera driver or infotainment not up)\n"); printf("ERROR stack did not start\n"); fflush(stdout); kill(p, SIGKILL);
-        int r = system("slay -9 -f plms gear_svc cam_drv rear_view infotainment >/dev/null 2>&1"); (void)r; exit(1); }   /* they hold our stdout (ssh) */
+        int r = system("slay -9 -f plms gear_svc cam_drv rear_view infotainment screen_view >/dev/null 2>&1"); (void)r; exit(1); }   /* they hold our stdout (ssh) */
 }
 /* Evidence of who (re)started cam_drv: name of the parent process of the running cam_drv, from /proc/<pid>/exefile. */
 static const char *cam_parent(void) {
@@ -41,16 +41,16 @@ static const char *cam_parent(void) {
     return b[0] ? b : "unknown";
 }
 static void print_par(const char *when) {
-    printf("PAR %s sup=%s cam_pid=%d cam_parent_pid=%d cam_parent=%s supervisor_pid=%d restarts_cam=%d\n", when, sup_kind, C->pid_cam_self,
-           C->pid_cam_parent, cam_parent(), C->pid_sup, C->restarts_cam);
+    printf("PAR %s sup=%s cam_pid=%d cam_parent_pid=%d cam_parent=%s supervisor_pid=%d restarts_cam=%d screen_view_pid=%d restarts_screen_view=%d\n", when, sup_kind, C->pid_cam_self,
+           C->pid_cam_parent, cam_parent(), C->pid_sup, C->restarts_cam, C->pid_scr, C->restarts_scr);
     fflush(stdout);
 }
 static void teardown(void) {
     print_par("end");
     if (C->sup_plms) { int r = system("slay -9 -f plms >/dev/null 2>&1"); (void)r; }   /* stop PLMS first, or it restarts cam_drv */
     C->quit = 1; kill(C->pid_sup, SIGKILL);
-    int ps[5] = {C->pid_gear, C->pid_cam, C->pid_view, C->pid_info, C->pid_cam_self};
-    for (int i = 0; i < 5; i++) if (ps[i] > 0) kill(ps[i], SIGKILL);
+    int ps[6] = {C->pid_gear, C->pid_cam, C->pid_view, C->pid_info, C->pid_cam_self, C->pid_scr};
+    for (int i = 0; i < 6; i++) if (ps[i] > 0) kill(ps[i], SIGKILL);
     sleep_ns(300000000LL); while (waitpid(-1, NULL, WNOHANG) > 0) { }
 }
 static int wait_cam_healthy(int64_t since) {   /* a probe after `since` succeeded and frames are progressing */

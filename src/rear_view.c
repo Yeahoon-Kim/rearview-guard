@@ -3,7 +3,10 @@
  * (checksum matches, not a uniform black/green frame). If no such frame has been sent for WARN_AFTER_NS (250 ms) it sends a
  * "camera fault" warning every 100 ms instead (reason: no camera / stale / bad content) and never falls back to an old frame.
  * A reader thread does the (possibly blocking) reads of /dev/rg_cam0, so a hung driver cannot stop the warning.
- * Gear state comes from shared memory (survives restarts) plus an event from gear_svc (UDP 7836) that wakes the loop. */
+ * Gear state comes from shared memory (survives restarts) plus an event from gear_svc (UDP 7836) that wakes the loop.
+ * Optional QNX Screen output: AFTER each send, the same frame / warning / state is copied into the display mailbox (DISP_SHM,
+ * seqlock, see rg.h) for screen_view. This is a memcpy into shared memory that never blocks and is never read back; T_img (t_send)
+ * is stamped before it and no decision above depends on it. If the mailbox cannot be created, rear_view runs without it. */
 #include "rg.h"
 
 static ctl_t *C;
@@ -29,11 +32,27 @@ static void *reader(void *arg) {
     return NULL;
 }
 
+static disp_t *D;
+static disp_t *map_disp(void) {
+    int fd = shm_open(DISP_SHM, O_RDWR | O_CREAT, 0666); if (fd < 0) return NULL;
+    if (ftruncate(fd, sizeof(disp_t)) < 0) { close(fd); return NULL; }
+    void *p = mmap(NULL, sizeof(disp_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
+    return p == MAP_FAILED ? NULL : (disp_t *)p;
+}
+static void disp_put(uint32_t kind, uint32_t rid, uint32_t seq, uint32_t reason, int64_t t_cap, int64_t t_send, const uint8_t *pix) {
+    if (!D) return;
+    __atomic_fetch_add(&D->gen, 1, __ATOMIC_ACQ_REL);           /* odd: being written */
+    D->kind = kind; D->rid = rid; D->seq = seq; D->reason = reason; D->t_cap = t_cap; D->t_send = t_send;
+    if (pix) memcpy(D->pix, pix, FRAME_BYTES);
+    __atomic_fetch_add(&D->gen, 1, __ATOMIC_RELEASE);           /* even: consistent */
+}
+
 static int so;
 static uint8_t pkt[sizeof(pkt_hdr_t) + FRAME_BYTES];
 static void send_state(int engaged, uint32_t rid, int64_t t_rsent, int64_t t_rrecv) {
     pkt_hdr_t h; memset(&h, 0, sizeof(h)); h.magic = PMAGIC; h.kind = K_STATE; h.rid = rid; h.t_rsent = t_rsent; h.t_rrecv = t_rrecv; h.aux = engaged; h.t_send = now_ns();
     host_send(C, so, &h, sizeof(h));
+    disp_put(engaged ? D_ENGAGED : D_IDLE, rid, 0, 0, 0, h.t_send, NULL);
 }
 
 int main(void) {
@@ -42,6 +61,7 @@ int main(void) {
     so = socket(AF_INET, SOCK_DGRAM, 0);
     int sb = 262144; setsockopt(so, SOL_SOCKET, SO_SNDBUF, &sb, sizeof(sb));
     int se = sock_udp_bind_local(PORT_VIEW);
+    D = map_disp();                                              /* optional Screen mailbox; NULL = run without it */
     pthread_t th; pthread_create(&th, NULL, reader, NULL);
     int active = 0; uint32_t rid = 0, last_id = 0, last_seq = 0, rejected = 0; int first = 1;
     int64_t t_rsent = 0, t_rrecv = 0, last_good = 0, last_warn = 0, last_state = 0;
@@ -72,12 +92,14 @@ int main(void) {
             ph->t_rsent = t_rsent; ph->t_rrecv = t_rrecv; ph->aux = rejected; rejected = 0;
             ph->t_send = now_ns();                               /* just before sendto */
             host_send(C, so, pkt, sizeof(pkt_hdr_t) + FRAME_BYTES);
+            disp_put(D_FRAME, rid, seq, 0, t_cap, ph->t_send, pkt + sizeof(pkt_hdr_t));   /* after the send: Screen copy */
             first = 0; last_good = now;
         } else if (now - last_good >= WARN_AFTER_NS && now - last_warn >= WARN_PERIOD_NS) {
             uint32_t reason = (t_got == 0 || now - t_got > 150000000LL) ? WR_NOCAM : (!cok ? WR_BAD : WR_STALE);
             pkt_hdr_t h; memset(&h, 0, sizeof(h)); h.magic = PMAGIC; h.kind = K_WARN; h.rid = rid; h.seq = seq; h.t_cap = t_cap;
             h.t_rsent = t_rsent; h.t_rrecv = t_rrecv; h.reason = reason; h.aux = (uint32_t)((now - last_good) / 1000000); h.t_send = now_ns();
             host_send(C, so, &h, sizeof(h));
+            disp_put(D_WARN, rid, seq, reason, t_cap, h.t_send, NULL);
             last_warn = now;
         }
     }
