@@ -2,6 +2,9 @@
 """Rearview Guard host viewer: receives the video/warning/state/event packets the QNX target sends (UDP 7830) and
   * serves a one-page "dashboard display" on http://localhost:7831  (live picture, red CAMERA FAULT banner, 2.0 s timer, event log)
   * optionally records every packet to a CSV for the analysis scripts (--csv).
+  * optional AI distance (RG_AI): draws the overlay rear_view attached to each frame (nearest obstacle box, distance with a colour band,
+    or "거리 정보 없음 / NO DISTANCE") and shows the last 8-byte CAN-format distance message (copies from dist_tx, kind 5).
+    The distance is hidden here too once the frame it is about is older than 500 ms (QNX age at send + host time since arrival).
 The host side is only a display + recorder. Frame validity is re-checked here independently of the QNX code: every frame is compared
 with the exact synthetic image for its sequence number (a black / damaged / frozen-wrong frame fails 'pix_ok').
 Usage: viewer.py [--udp-port 7830] [--http-port 7831 | 0 = no web page] [--csv out.csv] [--text] [--seconds N]"""
@@ -14,7 +17,15 @@ W, H = 256, 192
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scene import expected_scene
-K_FRAME, K_WARN, K_STATE, K_EVENT = 1, 2, 3, 4
+K_FRAME, K_WARN, K_STATE, K_EVENT, K_CAN = 1, 2, 3, 4, 5
+AI = struct.Struct('<6I4h2q2I')      # ai_ovl_t: magic state cls dist_cm ai_seq score_pm x1 y1 x2 y2 ai_t_cap ai_t_done n_det infer_us
+AIMAGIC = 0x41494431
+AI_OFF, AI_NODIST, AI_CLEAR, AI_OBST = 0, 1, 2, 3
+COCO = ('person bicycle car motorcycle airplane bus train truck boat traffic_light fire_hydrant stop_sign parking_meter bench bird cat dog horse sheep cow '
+        'elephant bear zebra giraffe backpack umbrella handbag tie suitcase frisbee skis snowboard sports_ball kite baseball_bat baseball_glove skateboard '
+        'surfboard tennis_racket bottle wine_glass cup fork knife spoon bowl banana apple sandwich orange broccoli carrot hot_dog pizza donut cake chair couch '
+        'potted_plant bed dining_table toilet tv laptop mouse remote keyboard cell_phone microwave oven toaster sink refrigerator book clock vase scissors '
+        'teddy_bear hair_drier toothbrush').split()
 REASON = {1: 'no camera data (driver dead or blocked)', 2: 'camera frames stale / frozen', 3: 'camera frames invalid (black or corrupt)'}
 
 _bg = [bytes((40 + (x * 60) // W + (y * 40) // H) & 255 for x in range(W)) for y in range(H)]
@@ -40,6 +51,7 @@ class State:
         self.lock = threading.Lock(); self.events = collections.deque(maxlen=14)
         self.frame = None; self.frame_t = 0.0; self.frame_seq = 0; self.warn_t = 0.0; self.warn_reason = 0
         self.engaged = False; self.eng_t = 0.0; self.first_ms = None; self.state_t = 0.0; self.rid = 0
+        self.ai = None; self.ai_age0 = 0.0; self.can = None; self.can_t = 0.0
     def event(self, txt): self.events.append(time.strftime('%H:%M:%S ') + txt)
 S = State()
 
@@ -51,9 +63,13 @@ def page():
 #banner{position:absolute;inset:0;display:none;background:rgba(160,0,0,.92);color:#fff;font-size:30px;font-weight:700;text-align:center;padding-top:120px}
 #banner small{display:block;font-size:15px;font-weight:400;margin-top:12px}
 #stby{position:absolute;inset:0;display:none;color:#888;font-size:24px;text-align:center;padding-top:160px}
+#bbox{position:absolute;display:none;border:3px solid #fff;box-sizing:border-box}
+#dist{width:512px;padding:8px 3px;font-size:22px;font-weight:700;text-align:center;display:none;margin-top:4px;border-radius:3px}
+#can{font:12px monospace;color:#9ab;margin-top:4px}
 #t{font-size:22px;margin:10px 0}.ok{color:#4c4}.bad{color:#f55}pre{background:#000;padding:8px;width:496px;font-size:12px;min-height:150px;overflow:hidden}</style>
 <h2>Rearview Guard - rear display (host viewer)</h2>
-<div id=box><img id=im><div id=stby>STANDBY<br>gear not in R</div><div id=banner></div></div>
+<div id=box><img id=im><div id=bbox></div><div id=stby>STANDBY<br>gear not in R</div><div id=banner></div></div>
+<div id=dist></div><div id=can></div>
 <div id=t></div><pre id=ev></pre>
 <script>
 let last=-1;
@@ -62,6 +78,11 @@ async function tick(){try{const s=await (await fetch('/state')).json();
  b.style.display=s.fault?'block':'none'; if(s.fault)b.innerHTML='CAMERA FAULT<small>'+s.fault+'</small>';
  st.style.display=s.mode=='standby'?'block':'none'; im.style.visibility=(s.mode=='live')?'visible':'hidden';
  if(s.mode=='live'&&s.seq!=last){last=s.seq;im.src='/frame.png?'+s.seq}
+ const d=document.getElementById('dist'),bb=document.getElementById('bbox'),a=s.ai;
+ d.style.display=(s.mode=='live'&&a)?'block':'none'; bb.style.display='none';
+ if(s.mode=='live'&&a){d.style.background=a.bg;d.style.color=a.fg;d.textContent=a.text;
+  if(a.box){bb.style.display='block';bb.style.borderColor=a.bg;bb.style.left=(a.box[0]*2)+'px';bb.style.top=(a.box[1]*2)+'px';bb.style.width=((a.box[2]-a.box[0])*2)+'px';bb.style.height=((a.box[3]-a.box[1])*2)+'px';}}
+ document.getElementById('can').textContent=s.can||'';
  const t=document.getElementById('t'); t.innerHTML=s.timer; document.getElementById('ev').textContent=s.events.join('\\n');
 }catch(e){} setTimeout(tick,80)} tick();
 </script>"""
@@ -81,7 +102,21 @@ def view_state():
                 timer = f'gear R | time to first image <span class={cls}>{S.first_ms:.0f} ms</span> (limit 2000 ms, host clock)'
             else:
                 el = (now - S.eng_t) * 1000; timer = f'gear R | waiting for first image {el:.0f} ms' + (' <span class=bad>&gt; 2000 ms</span>' if el > 2000 else '')
-        return dict(mode=mode, fault=fault, timer=timer, seq=S.frame_seq, events=list(S.events))
+        ai = None
+        if S.ai is not None and S.ai[1] != AI_OFF and mode == 'live':
+            st, cls, dcm = S.ai[1], S.ai[2], S.ai[3]
+            age = S.ai_age0 + (now - S.frame_t)            # QNX age of the analysed frame at send + host time since arrival
+            if st in (AI_CLEAR, AI_OBST) and age > 0.5: st = AI_NODIST
+            if st == AI_OBST:
+                bg = '#d22' if dcm < 100 else '#e90' if dcm < 200 else '#2a4'
+                ai = dict(text=f'{COCO[cls] if cls < 80 else "?"}  {dcm / 100:.1f} m  (AI, camera only, assistive)', bg=bg, fg='#fff', box=S.ai[6:10])
+            elif st == AI_CLEAR: ai = dict(text='no obstacle detected (AI, camera only)', bg='#344', fg='#cdd', box=None)
+            else: ai = dict(text='거리 정보 없음 / NO DISTANCE', bg='#555', fg='#eee', box=None)
+        can = ''
+        if S.can is not None:
+            b, via = S.can
+            can = f"CAN 0x3A0 [{'virtual CAN' if via == 1 else 'UDP'}] " + ' '.join(f'{x:02X}' for x in b) + f'   ({now - S.can_t:.1f} s ago)'
+        return dict(mode=mode, fault=fault, timer=timer, seq=S.frame_seq, events=list(S.events), ai=ai, can=can)
 
 class Web(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -105,7 +140,7 @@ def main():
         print(f'viewer: http://localhost:{a.http_port}  (UDP {a.udp_port})', flush=True)
     f = None
     if a.csv:
-        f = open(a.csv, 'w'); f.write('host_ns,kind,flags,rid,seq,t_cap,t_rsent,t_rrecv,t_send,reason,aux,pix_ok\n')
+        f = open(a.csv, 'w'); f.write('host_ns,kind,flags,rid,seq,t_cap,t_rsent,t_rrecv,t_send,reason,aux,pix_ok,ai_state,ai_cls,ai_dist_cm,ai_seq,ai_t_cap,ai_t_done,can\n')
     stop = []
     for sg in (signal.SIGTERM, signal.SIGINT): signal.signal(sg, lambda *_: stop.append(1))
     t_end = time.monotonic() + a.seconds if a.seconds else None
@@ -118,10 +153,16 @@ def main():
             hn = time.monotonic_ns(); now = hn / 1e9
             m, kind, rid, seq, tc, trs, trr, tsd, fl, rs, aux, _p = HDR.unpack_from(d)
             if m == PMAGIC:
-                pok = ''
+                pok = ''; aicol = ',,,,,'; cancol = ''
                 with S.lock:
                     if kind == K_FRAME:
-                        pix = d[HDR.size:]
+                        pix = d[HDR.size:HDR.size + W * H]; tail = d[HDR.size + W * H:]
+                        if len(tail) >= AI.size:
+                            ov = AI.unpack_from(tail)
+                            if ov[0] == AIMAGIC:
+                                S.ai = ov; S.ai_age0 = (tsd - ov[10]) / 1e9 if ov[10] else 9.9
+                                aicol = f'{ov[1]},{ov[2]},{ov[3]},{ov[4]},{ov[10]},{ov[11]}'
+                        else: S.ai = None
                         ok = len(pix) == W * H and (pix == expected(seq) or pix == expected_scene(seq) or (a.video and max(pix) - min(pix) >= 8)); pok = int(ok)
                         S.frame, S.frame_t, S.frame_seq, S.rid = pix, now, seq, rid
                         if S.engaged and S.first_ms is None: S.first_ms = (now - S.eng_t) * 1000
@@ -132,8 +173,10 @@ def main():
                         if aux and not S.engaged: S.engaged, S.eng_t, S.first_ms = True, now, None; S.event(f'gear R (rid {rid})')
                         if not aux and S.engaged: S.engaged, S.frame = False, None; S.event('gear left R')
                     elif kind == K_EVENT: S.event(d[HDR.size:].decode('utf-8', 'replace'))
+                    elif kind == K_CAN:
+                        b = d[HDR.size:HDR.size + 8]; S.can, S.can_t = (b, fl), now; cancol = b.hex()
                 if kind == K_EVENT and a.text: print('EVENT', d[HDR.size:].decode('utf-8', 'replace'), flush=True)
-                if f: f.write(f'{hn},{kind},{fl},{rid},{seq},{tc},{trs},{trr},{tsd},{rs},{aux},{pok}\n')
+                if f: f.write(f'{hn},{kind},{fl},{rid},{seq},{tc},{trs},{trr},{tsd},{rs},{aux},{pok},{aicol},{cancol}\n')
         if a.text:
             v = view_state(); key = (v['mode'], v['fault'])
             if key != last_mode: print('DISPLAY', v['mode'].upper(), v['fault'], flush=True); last_mode = key

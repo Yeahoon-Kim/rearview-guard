@@ -6,11 +6,15 @@ RG_SUP ?= plms
 # RG_SCREEN=auto (default): also draw the rear view into a QNX Screen window (screen-sw virtual display, view via VNC to the VM
 #   port 5900) if `make deploy` found Screen in the SDP; otherwise run without it. RG_SCREEN=on: Screen required. RG_SCREEN=off: never.
 RG_SCREEN ?= auto
+# RG_AI=auto (default): optional AI obstacle distance (ai_dist + dist_tx) if `make deploy` found the model (copied from ~/dl, see
+#   docs/install.md); otherwise run without it. RG_AI=on: AI required. RG_AI=off: never. `make c9` sets it per condition itself.
+RG_AI ?= auto
+export RG_AI
 export RG_SCREEN
 export RG_SUP
-.PHONY: help build vm-start vm-stop deploy demo test bench c4 c7 c8 clean setup-host setup-vm
+.PHONY: help build vm-start vm-stop deploy demo test bench c4 c7 c8 c9 clean setup-host setup-vm
 help:
-	@echo "make setup-host | setup-vm | vm-start | build | deploy | demo | test | bench | c4 | c7 | c8 | vm-stop | clean   [RG_SUP=plms|builtin, now: $(RG_SUP); RG_SCREEN=auto|on|off, now: $(RG_SCREEN)]"
+	@echo "make setup-host | setup-vm | vm-start | build | deploy | demo | test | bench | c4 | c7 | c8 | c9 | vm-stop | clean   [RG_SUP=plms|builtin, now: $(RG_SUP); RG_SCREEN=auto|on|off, now: $(RG_SCREEN); RG_AI=auto|on|off, now: $(RG_AI)]"
 setup-host:   ; bash scripts/setup_host.sh
 setup-vm:     ; bash scripts/setup_vm.sh
 vm-start:     ; bash scripts/vm.sh start
@@ -23,4 +27,5 @@ bench:        ; bash scripts/bench.sh $(or $(N),20)
 c4:           ; bash scripts/c4.sh $(or $(N),30) $(or $(REPS),3)
 c7:           ; bash scripts/c7.sh $(or $(N),30) $(or $(REPS),3)
 c8:           ; bash scripts/c8.sh $(or $(N),30) $(or $(REPS),3)
+c9:           ; bash scripts/c9.sh $(or $(N),30) $(or $(REPS),3)
 clean:        ; rm -rf build results/smoke

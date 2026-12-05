@@ -9,7 +9,10 @@
  * vncserv) from BASE "screen/" (copied from the SDP by `make deploy`, scripts/screen_put.sh) at priority SCR_SERVER_PRIO.
  * Isolation from the rear view: priority SCR_VIEW_PRIO (12) is below rear_view (40), cam_drv (45), gear_svc (48) and the
  * supervisor (50); rear_view never waits for this process (it only writes the mailbox), and a crash or hang here changes nothing
- * there. Statistics (posts, lag from rear_view's send to screen_post_window) go to /tmp/rg_screen_view.log, not to stdout. */
+ * there. Statistics (posts, lag from rear_view's send to screen_post_window) go to /tmp/rg_screen_view.log, not to stdout.
+ * Optional AI distance (RG_AI): rear_view's overlay record for the frame (ai_ovl_t in the mailbox) is drawn as a box and a colour band
+ * under the picture (red < 1.0 m, amber < 2.0 m, green otherwise), "NO OBSTACLE DETECTED", or a grey "NO DISTANCE" band. The age is
+ * checked again when drawing: a distance about a frame captured more than 500 ms ago is never drawn. */
 #include "rg.h"
 #include <screen/screen.h>
 #include <stdarg.h>
@@ -27,6 +30,12 @@ static void logf_(const char *fmt, ...) {
 }
 
 /* 5x7 font, rows top to bottom, '#' = on. Lower case is drawn as upper case. */
+static const char *COCO[80] = {"PERSON", "BICYCLE", "CAR", "MOTORCYCLE", "AIRPLANE", "BUS", "TRAIN", "TRUCK", "BOAT", "TRAFFIC LIGHT", "FIRE HYDRANT",
+    "STOP SIGN", "PARKING METER", "BENCH", "BIRD", "CAT", "DOG", "HORSE", "SHEEP", "COW", "ELEPHANT", "BEAR", "ZEBRA", "GIRAFFE", "BACKPACK", "UMBRELLA",
+    "HANDBAG", "TIE", "SUITCASE", "FRISBEE", "SKIS", "SNOWBOARD", "SPORTS BALL", "KITE", "BASEBALL BAT", "BASEBALL GLOVE", "SKATEBOARD", "SURFBOARD",
+    "TENNIS RACKET", "BOTTLE", "WINE GLASS", "CUP", "FORK", "KNIFE", "SPOON", "BOWL", "BANANA", "APPLE", "SANDWICH", "ORANGE", "BROCCOLI", "CARROT",
+    "HOT DOG", "PIZZA", "DONUT", "CAKE", "CHAIR", "COUCH", "POTTED PLANT", "BED", "DINING TABLE", "TOILET", "TV", "LAPTOP", "MOUSE", "REMOTE", "KEYBOARD",
+    "CELL PHONE", "MICROWAVE", "OVEN", "TOASTER", "SINK", "REFRIGERATOR", "BOOK", "CLOCK", "VASE", "SCISSORS", "TEDDY BEAR", "HAIR DRIER", "TOOTHBRUSH"};
 static const char *FONT[][8] = {
     {"A", ".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"}, {"B", "####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."},
     {"C", ".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."}, {"D", "####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."},
@@ -131,11 +140,12 @@ int main(void) {
     int64_t lag_max = 0, lag_sum = 0; uint32_t lag_n = 0;
     for (;;) {
         sleep_ns(POLL_NS);
-        uint32_t g1 = __atomic_load_n(&Dm->gen, __ATOMIC_ACQUIRE), kind, seq, reason, rid; int64_t t_send, t_cap;
+        uint32_t g1 = __atomic_load_n(&Dm->gen, __ATOMIC_ACQUIRE), kind, seq, reason, rid; int64_t t_send, t_cap; ai_ovl_t ai;
         if (g1 & 1) continue;
         kind = Dm->kind; seq = Dm->seq; reason = Dm->reason; rid = Dm->rid; t_send = Dm->t_send; t_cap = Dm->t_cap; (void)rid;
         int newdata = g1 != last_gen;
         if (newdata && kind == D_FRAME) memcpy(pix, (const void *)Dm->pix, FRAME_BYTES);
+        memcpy(&ai, (const void *)&Dm->ai, sizeof(ai));
         __atomic_thread_fence(__ATOMIC_ACQUIRE);
         if (__atomic_load_n(&Dm->gen, __ATOMIC_RELAXED) != g1) continue;   /* torn read: try again */
         int64_t now = now_ns();
@@ -159,6 +169,19 @@ int main(void) {
             fill(px, sy, pw, 28, rgb(20, 90, 40));
             snprintf(line, sizeof(line), "REVERSE - LIVE - FRAME %u - AGE %d MS", seq, (int)((now - t_cap) / 1000000)); text(px + 8, sy + 7, 2, rgb(235, 255, 235), line);
             frames++;
+            if (ai.magic == AIMAGIC && ai.state != AI_OFF) {        /* AI distance overlay (rear_view decided it; age re-checked here) */
+                uint32_t st = ai.state;
+                if ((st == AI_CLEAR || st == AI_OBST) && (!ai.ai_t_cap || now - ai.ai_t_cap > AI_STALE_NS)) st = AI_NODIST;
+                uint32_t bc = st == AI_OBST ? (ai.dist_cm < DIST_RED_CM ? rgb(210, 30, 30) : ai.dist_cm < DIST_AMBER_CM ? rgb(230, 150, 0) : rgb(40, 160, 70)) : st == AI_CLEAR ? rgb(50, 70, 70) : rgb(85, 85, 90);
+                int by = sy + 32;
+                fill(px, by, pw, 28, bc);
+                if (st == AI_OBST) {
+                    snprintf(line, sizeof(line), "%s %u.%u M - AI CAMERA ONLY, ASSISTIVE", ai.cls < 80 ? COCO[ai.cls] : "OBJECT", (ai.dist_cm + 5) / 100, ((ai.dist_cm + 5) % 100) / 10);   /* rounded to 0.1 m */
+                    int bx0 = px + ai.x1 * sc, by0 = py + ai.y1 * sc, bx1 = px + ai.x2 * sc, by1 = py + ai.y2 * sc;
+                    fill(bx0, by0, bx1 - bx0, 3, bc); fill(bx0, by1 - 3, bx1 - bx0, 3, bc); fill(bx0, by0, 3, by1 - by0, bc); fill(bx1 - 3, by0, 3, by1 - by0, bc);
+                } else snprintf(line, sizeof(line), "%s", st == AI_CLEAR ? "NO OBSTACLE DETECTED - AI CAMERA ONLY" : "NO DISTANCE - AI RESULT TOO OLD OR MISSING");
+                text(px + 8, by + 7, 2, rgb(255, 255, 255), line);
+            }
         } else if (show == D_WARN) {
             fill(px, py, pw, ph, rgb(170, 20, 20));
             int s1 = pw >= 470 ? 6 : 4;

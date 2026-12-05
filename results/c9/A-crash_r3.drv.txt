@@ -1,0 +1,217 @@
+CFG test=c9 cond=crash n=30 seed=329 sup=plms ai_env=on stale_ms=500 window=0.2-3.0s cam=raw:/data/home/root/rg/ai/photo.raw
+PAR start sup=plms cam_pid=21000217 cam_parent_pid=20983832 cam_parent=plms supervisor_pid=20979734 restarts_cam=0 screen_view_pid=20983840 restarts_screen_view=0
+AI mode=1 pid_ai=20983842 pid_tx=21008412
+AIREADY 1 t_ready=5519423941793
+R 1 5521596604732 crash P1 ep=1
+K 1 crash P1 5522797521395 healthy=1 ai_ok=1 nres=12
+D 1 5523998556745
+K 1 crash P2 5525060511242 healthy=1 ai_ok=1
+R 2 5525432513759 crash P2 ep=1
+D 2 5527933507096
+EP 1 crash ai=1 K1=5522797521395 K2=5525060511242 R2=5525432460762 d=371758171 ack1=5522798478733 ack2=5525062474825 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 3 5529853529014 crash P1 ep=2
+K 2 crash P1 5531054455589 healthy=1 ai_ok=1 nres=61
+D 3 5532255575532
+K 2 crash P2 5533305568666 healthy=1 ai_ok=1
+R 4 5536106583308 crash P2 ep=2
+D 4 5538607491078
+EP 2 crash ai=1 K1=5531054455589 K2=5533305568666 R2=5536106517790 d=2799444563 ack1=5531055535343 ack2=5533310488514 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 5 5540533477552 crash P1 ep=3
+K 3 crash P1 5541734457064 healthy=1 ai_ok=1 nres=108
+D 5 5542935605506
+K 3 crash P2 5543985490655 healthy=1 ai_ok=1
+R 6 5545775655689 crash P2 ep=3
+D 6 5548276474268
+EP 3 crash ai=1 K1=5541734457064 K2=5543985490655 R2=5545775596820 d=1788293099 ack1=5541736008728 ack2=5543985677675 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 7 5550202672519 crash P1 ep=4
+K 4 crash P1 5551403474167 healthy=1 ai_ok=1 nres=157
+D 7 5552604506591
+K 4 crash P2 5553654497906 healthy=1 ai_ok=1
+R 8 5555184500962 crash P2 ep=4
+D 8 5557685683557
+EP 4 crash ai=1 K1=5551403474167 K2=5553654497906 R2=5555184464271 d=1528775902 ack1=5551408505749 ack2=5553659489800 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 9 5559611565240 crash P1 ep=5
+K 5 crash P1 5560812532644 healthy=1 ai_ok=1 nres=205
+D 9 5562013512589
+K 5 crash P2 5563069448135 healthy=1 ai_ok=1
+R 10 5565369560804 crash P2 ep=5
+D 10 5567870504839
+EP 5 crash ai=1 K1=5560812532644 K2=5563069448135 R2=5565369508246 d=2298696859 ack1=5560812774461 ack2=5563072466030 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 11 5569790483195 crash P1 ep=6
+K 6 crash P1 5570991533615 healthy=1 ai_ok=1 nres=253
+D 11 5572192522440
+K 6 crash P2 5573254485224 healthy=1 ai_ok=1
+R 12 5573636547766 crash P2 ep=6
+D 12 5576137517981
+EP 6 crash ai=1 K1=5570991533615 K2=5573254485224 R2=5573636505970 d=381499679 ack1=5570996462119 ack2=5573258710311 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 13 5578063485093 crash P1 ep=7
+K 7 crash P1 5579264480609 healthy=1 ai_ok=1 nres=301
+D 13 5580465467648
+K 7 crash P2 5581527492035 healthy=1 ai_ok=1
+R 14 5582913490775 crash P2 ep=7
+D 14 5585414496621
+EP 7 crash ai=1 K1=5579264480609 K2=5581527492035 R2=5582913450186 d=1385814996 ack1=5579267456888 ack2=5581531596551 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 15 5587340526102 crash P1 ep=8
+K 8 crash P1 5588541478726 healthy=1 ai_ok=1 nres=350
+D 15 5589742598700
+K 8 crash P2 5590792467795 healthy=1 ai_ok=1
+R 16 5593471465756 crash P2 ep=8
+D 16 5595972541047
+EP 8 crash ai=1 K1=5588541478726 K2=5590792467795 R2=5593471268022 d=2677504806 ack1=5588541599640 ack2=5590792668295 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 17 5597892574137 crash P1 ep=9
+K 9 crash P1 5599093443622 healthy=1 ai_ok=1 nres=399
+D 17 5600294578648
+K 9 crash P2 5601356474784 healthy=1 ai_ok=1
+R 18 5602776563306 crash P2 ep=9
+D 18 5605277540108
+EP 9 crash ai=1 K1=5599093443622 K2=5601356474784 R2=5602776511176 d=1418884853 ack1=5599095453330 ack2=5601360514869 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 19 5607203505428 crash P1 ep=10
+K 10 crash P1 5608404513640 healthy=1 ai_ok=1 nres=448
+D 19 5609605556932
+K 10 crash P2 5610667515917 healthy=1 ai_ok=1
+R 20 5613238485865 crash P2 ep=10
+D 20 5615739540497
+EP 10 crash ai=1 K1=5608404513640 K2=5610667515917 R2=5613238446029 d=2569322794 ack1=5608408484591 ack2=5610668516410 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 21 5617656542316 crash P1 ep=11
+K 11 crash P1 5618857439268 healthy=1 ai_ok=1 nres=496
+D 21 5620058695806
+K 11 crash P2 5621120614608 healthy=1 ai_ok=1
+R 22 5623760528193 crash P2 ep=11
+D 22 5626261508322
+EP 11 crash ai=1 K1=5618857439268 K2=5621120614608 R2=5623760435872 d=2638709677 ack1=5618861464210 ack2=5621122493705 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 23 5628187478866 crash P1 ep=12
+K 12 crash P1 5629388440571 healthy=1 ai_ok=1 nres=543
+D 23 5630589547531
+K 12 crash P2 5631651463672 healthy=1 ai_ok=1
+R 24 5632977537541 crash P2 ep=12
+D 24 5635478534031
+EP 12 crash ai=1 K1=5629388440571 K2=5631651463672 R2=5632977439580 d=1325656910 ack1=5629392455095 ack2=5631655482369 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 25 5637398575509 crash P1 ep=13
+K 13 crash P1 5638599539181 healthy=1 ai_ok=1 nres=590
+D 25 5639800498007
+K 13 crash P2 5640880475818 healthy=1 ai_ok=1
+R 26 5642636679047 crash P2 ep=13
+D 26 5645137528515
+EP 13 crash ai=1 K1=5638599539181 K2=5640880475818 R2=5642636559625 d=1754454176 ack1=5638600496040 ack2=5640880586369 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 27 5647063486983 crash P1 ep=14
+K 14 crash P1 5648264516533 healthy=1 ai_ok=1 nres=639
+D 27 5649465512207
+K 14 crash P2 5650527452676 healthy=1 ai_ok=1
+R 28 5651885532562 crash P2 ep=14
+D 28 5654386515920
+EP 14 crash ai=1 K1=5648264516533 K2=5650527452676 R2=5651885469104 d=1356334116 ack1=5648266470780 ack2=5650528531100 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 29 5656312527040 crash P1 ep=15
+K 15 crash P1 5657513444603 healthy=1 ai_ok=1 nres=686
+D 29 5658714504714
+K 15 crash P2 5659764475186 healthy=1 ai_ok=1
+R 30 5661289474673 crash P2 ep=15
+D 30 5663790531113
+EP 15 crash ai=1 K1=5657513444603 K2=5659764475186 R2=5661289420692 d=1523819696 ack1=5657513515943 ack2=5659769514705 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 31 5665719474573 crash P1 ep=16
+K 16 crash P1 5666920494335 healthy=1 ai_ok=1 nres=735
+D 31 5668121518257
+K 16 crash P2 5669177460545 healthy=1 ai_ok=1
+R 32 5669767532990 crash P2 ep=16
+D 32 5672268771766
+EP 16 crash ai=1 K1=5666920494335 K2=5669177460545 R2=5669767476738 d=589489425 ack1=5666921487801 ack2=5669180476278 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 33 5674200622010 crash P1 ep=17
+K 17 crash P1 5675401444213 healthy=1 ai_ok=1 nres=784
+D 33 5676602511765
+K 17 crash P2 5677664590152 healthy=1 ai_ok=1
+R 34 5680406518033 crash P2 ep=17
+D 34 5682907562320
+EP 17 crash ai=1 K1=5675401444213 K2=5677664590152 R2=5680406460061 d=2740311899 ack1=5675406472228 ack2=5677667475439 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 35 5684833498608 crash P1 ep=18
+K 18 crash P1 5686034460430 healthy=1 ai_ok=1 nres=833
+D 35 5687235483414
+K 18 crash P2 5688297508696 healthy=1 ai_ok=1
+R 36 5688785522504 crash P2 ep=18
+D 36 5691286483165
+EP 18 crash ai=1 K1=5686034460430 K2=5688297508696 R2=5688785465786 d=486776329 ack1=5686036500202 ack2=5688298486822 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 37 5693194511376 crash P1 ep=19
+K 19 crash P1 5694395465758 healthy=1 ai_ok=1 nres=882
+D 37 5695596458974
+K 19 crash P2 5696646426069 healthy=1 ai_ok=1
+R 38 5697162539854 crash P2 ep=19
+D 38 5699663585954
+EP 19 crash ai=1 K1=5694395465758 K2=5696646426069 R2=5697162486677 d=514548173 ack1=5694401453047 ack2=5696646611491 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 39 5701699472288 crash P1 ep=20
+K 20 crash P1 5702900440630 healthy=1 ai_ok=1 nres=930
+D 39 5704101578124
+K 20 crash P2 5705163462290 healthy=1 ai_ok=1
+R 40 5707902462105 crash P2 ep=20
+D 40 5710403505051
+EP 20 crash ai=1 K1=5702900440630 K2=5705163462290 R2=5707902425782 d=2737919248 ack1=5702902736486 ack2=5705165633498 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 41 5712323544182 crash P1 ep=21
+K 21 crash P1 5713524486436 healthy=1 ai_ok=1 nres=978
+D 41 5714725548040
+K 21 crash P2 5715775455659 healthy=1 ai_ok=1
+R 42 5717627651235 crash P2 ep=21
+D 42 5720128474887
+EP 21 crash ai=1 K1=5713524486436 K2=5715775455659 R2=5717627504161 d=1850074770 ack1=5713526497938 ack2=5715779492944 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 43 5722042554108 crash P1 ep=22
+K 22 crash P1 5723243488312 healthy=1 ai_ok=1 nres=1027
+D 43 5724444491334
+K 22 crash P2 5725494432081 healthy=1 ai_ok=1
+R 44 5728462491403 crash P2 ep=22
+D 44 5730963494528
+EP 22 crash ai=1 K1=5723243488312 K2=5725494432081 R2=5728462451350 d=2967528305 ack1=5723244573325 ack2=5725499466306 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 45 5732877466005 crash P1 ep=23
+K 23 crash P1 5734078541410 healthy=1 ai_ok=1 nres=1076
+D 45 5735279541352
+K 23 crash P2 5736341481716 healthy=1 ai_ok=1
+R 46 5739081556195 crash P2 ep=23
+D 46 5741582462660
+EP 23 crash ai=1 K1=5734078541410 K2=5736341481716 R2=5739081466279 d=2738431958 ack1=5734082452904 ack2=5736342505326 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 47 5743508594105 crash P1 ep=24
+K 24 crash P1 5744709471460 healthy=1 ai_ok=1 nres=1125
+D 47 5745910517155
+K 24 crash P2 5746973079169 healthy=1 ai_ok=1
+R 48 5748827476199 crash P2 ep=24
+D 48 5751328620387
+EP 24 crash ai=1 K1=5744709471460 K2=5746973079169 R2=5748827436819 d=1852809228 ack1=5744711466118 ack2=5746974538547 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 49 5753242473625 crash P1 ep=25
+K 25 crash P1 5754443523352 healthy=1 ai_ok=1 nres=1173
+D 49 5755644516638
+K 25 crash P2 5756694478717 healthy=1 ai_ok=1
+R 50 5759272506427 crash P2 ep=25
+D 50 5761773513610
+EP 25 crash ai=1 K1=5754443523352 K2=5756694478717 R2=5759272441247 d=2576415295 ack1=5754446544445 ack2=5756694733096 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 51 5763699489286 crash P1 ep=26
+K 26 crash P1 5764900479903 healthy=1 ai_ok=1 nres=1222
+D 51 5766101470903
+K 26 crash P2 5767163435674 healthy=1 ai_ok=1
+R 52 5769719503571 crash P2 ep=26
+D 52 5772220586145
+EP 26 crash ai=1 K1=5764900479903 K2=5767163435674 R2=5769719442939 d=2555308694 ack1=5764904545477 ack2=5767165500767 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 53 5774152636464 crash P1 ep=27
+K 27 crash P1 5775353452967 healthy=1 ai_ok=1 nres=1269
+D 53 5776554508467
+K 27 crash P2 5777616455147 healthy=1 ai_ok=1
+R 54 5780312488449 crash P2 ep=27
+D 54 5782813523689
+EP 27 crash ai=1 K1=5775353452967 K2=5777616455147 R2=5780312418953 d=2694680623 ack1=5775354471661 ack2=5777620470488 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 55 5784739486071 crash P1 ep=28
+K 28 crash P1 5785940465470 healthy=1 ai_ok=1 nres=1318
+D 55 5787141513163
+K 28 crash P2 5788203512674 healthy=1 ai_ok=1
+R 56 5790151749865 crash P2 ep=28
+D 56 5792652506147
+EP 28 crash ai=1 K1=5785940465470 K2=5788203512674 R2=5790151494719 d=1947318948 ack1=5785940495581 ack2=5788208453545 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 57 5794572469222 crash P1 ep=29
+K 29 crash P1 5795773492464 healthy=1 ai_ok=1 nres=1367
+D 57 5796974492227
+K 29 crash P2 5798036546799 healthy=1 ai_ok=1
+R 58 5800864537005 crash P2 ep=29
+D 58 5803365556555
+EP 29 crash ai=1 K1=5795773492464 K2=5798036546799 R2=5800864448103 d=2826618243 ack1=5795774478883 ack2=5798040518338 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 59 5805279514130 crash P1 ep=30
+K 30 crash P1 5806480444966 healthy=1 ai_ok=1 nres=1416
+D 59 5807681470907
+K 30 crash P2 5808743415723 healthy=1 ai_ok=1
+R 60 5810977482016 crash P2 ep=30
+D 60 5813478487982
+EP 30 crash ai=1 K1=5806480444966 K2=5808743415723 R2=5810977442857 d=2232984405 ack1=5806483430994 ack2=5808748434786 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=3 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+AIEND restarts_ai=150 restarts_tx=0 n_results=1453
+PAR end sup=plms cam_pid=21000217 cam_parent_pid=20983832 cam_parent=plms supervisor_pid=20979734 restarts_cam=0 screen_view_pid=20983840 restarts_screen_view=0
+END 60

@@ -1,4 +1,6 @@
 /* supervisor: starts the stack and keeps it alive, priority 50 (above every other component).
+ * Optional AI obstacle distance (RG_AI=auto|on|off, see check_ai()): ai_dist (priority 11, SCHED_SPORADIC budget, RLIMIT_AS, no core),
+ * the virtual CAN device can_vloop and dist_tx are started last, only in the isolated configuration, and restarted when they exit.
  *   supervisor [iso|mono] [info_init_ms] [host_ip] [plms|builtin]
  * - Starts gear_svc, cam_drv, rear_view (iso only) and infotainment at once (staged start: nothing waits for the head unit), then
  *   the optional QNX Screen output screen_view (iso only, priority 12, RG_SCREEN=auto|on|off, see check_screen()).
@@ -15,6 +17,7 @@
  *   by cam_drv itself (a restarted cam_drv waits before registering /dev/rg_cam0 while the latch is set).
  *   "builtin" = the supervisor restarts cam_drv itself (waitpid); this is how the bench, C4 and C7 tables were measured. */
 #include "rg.h"
+#include <sys/resource.h>
 static ctl_t *C;
 static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
 static const char *mode = "iso";
@@ -73,12 +76,75 @@ static void start_scr(void) {
     if (p == 0) { set_rr(12); setenv("LD_LIBRARY_PATH", BASE "screen", 1); execl(BASE "screen_view", "screen_view", (char *)NULL); _exit(127); }   /* low priority before exec; libscreen from BASE screen/ */
     C->pid_scr = p;
 }
+/* Optional AI distance (environment RG_AI, see rg.h): auto (default) = start ai_dist and dist_tx if ai_dist and the model files copied
+ * by `make deploy` are on the target, otherwise say so and run without; on = missing files are an error; off = never. Only in the
+ * isolated configuration. ai_dist gets, before exec: SCHED_SPORADIC priority AI_PRIO with a budget, RLIMIT_AS (RG_AI_MEM_MB) and
+ * RLIMIT_CORE 0 (a crash must not fill the small /data partition with a core file). It is restarted when it exits (not when it exits
+ * with status 3 = model cannot be loaded) and killed when its heartbeat stops for AI_WD_NS. dist_tx runs at priority TX_PRIO. */
+static int ai_mode = 1;                     /* 0 off, 1 auto, 2 on */
+static const ai_shm_t *AS;
+static int64_t t_ai_spawn;
+static int ai_ok(void) {
+    return access(BASE "ai_dist", X_OK) == 0 && access(BASE "dist_tx", X_OK) == 0 && access(BASE "ai/nanodet-plus-m_416.param", R_OK) == 0 &&
+           access(BASE "ai/nanodet-plus-m_416.bin", R_OK) == 0;
+}
+static void check_ai(void) {   /* before anything is started */
+    const char *e = getenv("RG_AI");
+    ai_mode = !e || !*e || !strcmp(e, "auto") ? 1 : !strcmp(e, "off") ? 0 : !strcmp(e, "on") ? 2 : 1;
+    shm_unlink(AI_SHM);                                     /* no result from an earlier run may survive into this one */
+    if (!ai_mode || ai_ok()) return;
+    fprintf(stderr, "supervisor: %s AI distance not available: " BASE "ai_dist, dist_tx or the model files in " BASE "ai/ are missing. "
+                    "Run `make deploy` (copies the model from ~/dl, see docs/install.md) or set RG_AI=off.%s\n",
+            ai_mode == 2 ? "ERROR" : "NOTE", ai_mode == 2 ? "" : " Continuing without AI distance.");
+    host_event(C, ai_mode == 2 ? "supervisor: ERROR AI distance files missing on the target (RG_AI=on)" : "supervisor: AI distance not available, continuing without it");
+    if (ai_mode == 2) exit(3);
+    ai_mode = 0;
+}
+static void start_ai(void) {
+    pid_t p = fork();
+    if (p == 0) {
+        const char *mb = getenv("RG_AI_MEM_MB"); rlim_t lim = (rlim_t)(mb && atoi(mb) > 0 ? atoi(mb) : AI_MEM_MB) << 20;
+        struct rlimit rl = {lim, lim}; setrlimit(RLIMIT_AS, &rl);
+        struct rlimit rc = {0, 0}; setrlimit(RLIMIT_CORE, &rc);
+        struct sched_param sp; memset(&sp, 0, sizeof(sp));
+        const char *b = getenv("RG_AI_BUDGET_MS"), *T = getenv("RG_AI_PERIOD_MS");
+        int64_t bn = (int64_t)(b ? atoi(b) : AI_BUDGET_MS) * 1000000LL, Tn = (int64_t)(T ? atoi(T) : AI_PERIOD_MS) * 1000000LL;
+        sp.sched_priority = AI_PRIO; sp.sched_ss_low_priority = AI_LOW_PRIO; sp.sched_ss_max_repl = 5;
+        sp.sched_ss_repl_period.tv_sec = Tn / 1000000000LL; sp.sched_ss_repl_period.tv_nsec = Tn % 1000000000LL;
+        sp.sched_ss_init_budget.tv_sec = bn / 1000000000LL; sp.sched_ss_init_budget.tv_nsec = bn % 1000000000LL;
+        sched_setscheduler(0, SCHED_SPORADIC, &sp);
+        execl(BASE "ai_dist", "ai_dist", (char *)NULL); _exit(127);
+    }
+    C->pid_ai = p; t_ai_spawn = now_ns();
+}
+static int can_mode = 1;                    /* RG_CAN: 1 auto (virtual CAN device can_vloop if present, else UDP), 0 udp */
+static void start_can(void) {               /* virtual loopback CAN (libcan); dist_tx falls back to UDP if the device does not appear */
+    const char *e = getenv("RG_CAN"); can_mode = !(e && !strcmp(e, "udp"));
+    if (!can_mode || access(BASE "can_vloop", X_OK) < 0) return;
+    pid_t p = fork();
+    if (p == 0) { set_rr(TX_PRIO); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 1); dup2(n, 2); } execl(BASE "can_vloop", "can_vloop", "9", (char *)NULL); _exit(127); }
+    for (int i = 0; i < 100 && access("/dev/can9/tx0", F_OK) < 0; i++) sleep_ns(10000000LL);   /* up to 1 s */
+}
+static void start_tx(void) {
+    pid_t p = fork();
+    if (p == 0) { set_rr(TX_PRIO); execl(BASE "dist_tx", "dist_tx", (char *)NULL); _exit(127); }
+    C->pid_tx = p;
+}
+static void ai_watchdog(int64_t now) {   /* called from monitor() with the lock held */
+    if (!ai_mode || C->pid_ai <= 0) return;
+    if (!AS) { int fd = shm_open(AI_SHM, O_RDONLY, 0); if (fd >= 0) { void *p = mmap(NULL, sizeof(ai_shm_t), PROT_READ, MAP_SHARED, fd, 0); close(fd); if (p != MAP_FAILED) AS = p; } }
+    int64_t beat = AS && AS->t_beat > t_ai_spawn ? AS->t_beat : t_ai_spawn;
+    if (now - beat > AI_WD_NS && now - C->t_ai_kill > AI_WD_NS) {
+        kill(C->pid_ai, SIGKILL); C->t_ai_kill = now; host_event(C, "supervisor: ai_dist silent for 5 s -> SIGKILL (restart)");
+    }
+}
 static void *monitor(void *a) {
     (void)a; int last_gen = 0;
     for (;;) {
         sleep_ns(20000000LL);
         int64_t now = now_ns(), t = C->t_probe_start;
         pthread_mutex_lock(&m);
+        ai_watchdog(now);
         if (plms) {                                     /* PLMS started a (new) cam_drv: adopt it */
             int g = C->cam_gen;
             if (g != last_gen) {
@@ -126,14 +192,19 @@ int main(int argc, char **argv) {
     plms = !(argc > 4 && !strcmp(argv[4], "builtin")); C->sup_plms = plms;   /* default: PLMS restarts cam_drv */
     if (plms) check_plms();
     check_screen();
+    check_ai();
     C->pid_gear = spawn("gear_svc", NULL, NULL);
     if (plms) start_plms(); else start_cam();
     if (!C->mono) C->pid_view = spawn("rear_view", NULL, NULL);
     start_info();
     if (scr_mode && !C->mono) start_scr();                 /* last, and only in the isolated configuration */
+    if (C->mono) ai_mode = 0;
+    C->ai_mode = ai_mode ? 1 : 0;
+    if (ai_mode) { start_ai(); start_can(); start_tx(); }
     pthread_t th; pthread_create(&th, NULL, probe, NULL); pthread_create(&th, NULL, monitor, NULL);
     host_event(C, C->mono ? "supervisor: stack up (MONO baseline: rear view inside infotainment)" : "supervisor: stack up (isolated: gear_svc, cam_drv, rear_view, infotainment)");
     if (C->pid_scr > 0) host_event(C, "supervisor: QNX Screen output on (screen_view, priority 12, view via vncserv TCP 5900)");
+    if (C->ai_mode) host_event(C, "supervisor: AI distance on (ai_dist priority 11 SCHED_SPORADIC + RLIMIT_AS, dist_tx priority 12)");
     host_event(C, plms ? "supervisor: cam_drv restarts by QNX PLMS (supervisor detects stalls and kills)" : "supervisor: cam_drv restarts by the supervisor itself (RG_SUP=builtin)");
     for (;;) {
         int st; pid_t p = waitpid(-1, &st, 0);
@@ -151,7 +222,11 @@ int main(int argc, char **argv) {
         else if (p == C->pid_info) { start_info(); C->restarts_info++; host_event(C, "supervisor: infotainment died -> restarted"); }
         else if (p == C->pid_scr) {                         /* best effort: screen_view waits 1 s before exiting on an error */
             if (++C->restarts_scr <= 30) start_scr(); else { C->pid_scr = 0; host_event(C, "supervisor: screen_view keeps failing, Screen output stopped"); }
-        }
+        } else if (p == C->pid_ai) {                        /* AI: restart at once, except "model cannot be loaded" (exit 3) */
+            C->restarts_ai++;
+            if (WIFEXITED(st) && WEXITSTATUS(st) == 3) { C->pid_ai = 0; host_event(C, "supervisor: ai_dist cannot load the model, AI distance stopped"); }
+            else start_ai();
+        } else if (p == C->pid_tx) { C->restarts_tx++; if (C->restarts_tx <= 30) start_tx(); else C->pid_tx = 0; }
         pthread_mutex_unlock(&m);
     }
     return 0;
