@@ -105,6 +105,10 @@ int main(void) {
         raw_buf = malloc((size_t)raw_n * FRAME_BYTES); if (!raw_buf || fread(raw_buf, FRAME_BYTES, raw_n, f) != (size_t)raw_n) { perror("read raw"); return 1; }
         fclose(f); src_mode = 2;
     }
+    /* Latch test hook with the default PLMS restart: PLMS restarts cam_drv whatever the latch says, so a restarted driver stays
+     * unregistered (no /dev/rg_cam0 = camera dead) until the latch is released. With RG_SUP=builtin the supervisor enforces it. */
+    while (C->sup_plms && C->latch_cam && !C->quit) sleep_ns(10000000LL);
+    if (C->quit) return 0;                                         /* stack is being stopped */
     dispatch_t *dpp = dispatch_create();
     resmgr_attr_t ra; resmgr_connect_funcs_t cf; resmgr_io_funcs_t iof; iofunc_attr_t attr;
     memset(&ra, 0, sizeof(ra)); ra.nparts_max = 1; ra.msg_max_size = 512;
@@ -113,7 +117,7 @@ int main(void) {
     iofunc_attr_init(&attr, S_IFNAM | 0666, NULL, NULL);
     pthread_t th; pthread_create(&th, NULL, synth, NULL);
     if (!dpp || resmgr_attach(dpp, &ra, CAM_DEV, _FTYPE_ANY, 0, &cf, &iof, &attr) < 0) { perror("resmgr_attach"); return 1; }
-    C->pid_cam_self = getpid(); C->t_cam_ready = now_ns(); C->cam_gen++;
+    C->pid_cam_self = getpid(); C->pid_cam_parent = getppid(); C->t_cam_ready = now_ns(); C->cam_gen++;
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);
     for (;;) { ctp = dispatch_block(ctp); if (!ctp) break; dispatch_handler(ctp); }
     return 0;

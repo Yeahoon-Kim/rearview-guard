@@ -77,6 +77,7 @@ typedef struct {
     volatile int32_t cam_gen, kill_pending;
     volatile int32_t pid_cam_self, sup_plms;   /* cam_drv writes its own pid (needed when PLMS, not the supervisor, starts it); 1 = PLMS restarts cam_drv (C8) */
     volatile int64_t t_hog_start;             /* C7 load process: time its busy threads were created */
+    volatile int32_t pid_cam_parent;          /* parent of the running cam_drv (evidence of who started it: plms or supervisor) */
     char host_ip[32];
 } ctl_t;
 

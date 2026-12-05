@@ -48,7 +48,7 @@ for sup in ('plms', 'builtin'):
         if (sup, f) not in G: continue
         g = G[(sup, f)]; T = g['T']; n = len(T); ok = sum(t <= 2.0 for t in T); fin = [t * 1000 for t in T if t != INF]
         if sup == 'plms': ok_plms[f] = n > 0 and ok / n >= 0.99
-        name = 'PLMS (QNX service)' if sup == 'plms' else 'our supervisor (default)'
+        name = 'PLMS (QNX service)' if sup == 'plms' else 'our supervisor (RG_SUP=builtin)'
         print(f"| {name} | {f} | {n} | **{ok}/{n} = {100*ok/n:.1f}%** | {pct(fin,.5):.1f} | {max(fin) if fin else float('nan'):.1f} | {n-len(fin)} | {pct(g['rec'],.5):.0f} / {max(g['rec'], default=float('nan')):.0f} | {g['norec']} | {pct(g['det'],.5):.0f} / {max(g['det'], default=float('nan')):.0f} | {g['stale']} | {g['bad']} | {g['view_lost']} | {g['sup_lost']} | {g['unhealthy']} | {max(g['ping_max'], default=float('nan')):.1f} |")
 pt = os.path.join(D, 'plms_put.txt')
 if os.path.exists(pt): print(f"\nPLMS deployment / dry run: {' '.join(open(pt).read().split())[:300]}")

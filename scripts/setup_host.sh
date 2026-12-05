@@ -12,6 +12,7 @@ sudo mkdir -p /etc/qemu; grep -qs '^allow virbr0' /etc/qemu/bridge.conf || echo 
 sudo virsh -c qemu:///system net-start default >/dev/null 2>&1 || true   # libvirt default network (virbr0, 192.168.122.1)
 for g in kvm libvirt; do id -nG | grep -qw "$g" || { sudo usermod -aG "$g" "$USER"; echo "NOTE: added $USER to group $g: restart the shell (wsl --shutdown) before make vm-start"; }; done
 [ -f "${QNX_SDP:-$HOME/qnx800}/qnxsdp-env.sh" ] || echo "WARNING: QNX SDP 8.0 not found at ${QNX_SDP:-$HOME/qnx800} (see README, Install)"
+[ -f "${QNX_SDP:-$HOME/qnx800}/target/qnx/x86_64/usr/sbin/plms" ] || echo "WARNING: QNX PLMS not found in the SDP (packages com.qnx.qnx800.target.qplms and .qplms.utils); make deploy needs it by default, or use RG_SUP=builtin (see docs/install.md)"
 [ -e "$HOME/.ssh/id_ed25519.pub" ] || ssh-keygen -t ed25519 -N "" -f "$HOME/.ssh/id_ed25519"
 ls /dev/kvm >/dev/null 2>&1 || echo "NOTE: /dev/kvm not available: the VM will run without KVM acceleration (slower; timing results less meaningful)"
 echo "host prerequisites OK"

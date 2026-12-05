@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # C8 test (cam_drv restart by QNX PLMS instead of our supervisor). Usage: c8.sh [n=30] [reps=3] [outdir=results/run/c8; the committed results/c8 is the published measurement]
 # Faults F-crash, F-spin, F-block (same injection as test C6); R at 0.2 to 3.0 s after the fault.
-# Runs both restart configurations: plms (judged) and builtin (the default supervisor, for the side-by-side recovery time).
+# Runs both restart configurations: plms (judged) and builtin (our own supervisor restart, for the side-by-side recovery time). PLMS is the default restart since 2026-12-05.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 N=${1:-30}; REPS=${2:-3}; OUT=${3:-$RG_DIR/results/run/c8}; rm -rf "$OUT"; mkdir -p "$OUT"

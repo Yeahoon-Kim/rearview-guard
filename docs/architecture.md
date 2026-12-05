@@ -6,7 +6,8 @@ Rearview Guard is a reference design plus a measurement kit for one requirement:
 
 | Process | Priority (SCHED_RR) | Role |
 |---|---|---|
-| `supervisor` | 50 | Starts everything at once (staged start: nothing waits for the head unit), restarts anything that exits (`waitpid`), probes `cam_drv` every 100 ms, kills it after 300 ms without progress |
+| `supervisor` | 50 | Starts everything at once (staged start: nothing waits for the head unit), restarts `gear_svc`, `rear_view` and `infotainment` when they exit (`waitpid`), starts QNX PLMS for `cam_drv`, probes `cam_drv` every 100 ms, kills it after 300 ms without progress |
+| `plms` (QNX PLMS, from the SDP) | 50 | Process Launcher and Monitor Service, our own instance `/dev/rg_plms`: starts `cam_drv` and restarts it whenever it exits (default; with `RG_SUP=builtin` it is not used and the supervisor restarts `cam_drv` itself) |
 | `gear_svc` | 48 | Receives the gear lever input (UDP 127.0.0.1:7835), keeps the gear state in shared memory, sends an event to `rear_view` (UDP 127.0.0.1:7836) |
 | `cam_drv` | 45 | The camera driver, written as a **QNX resource manager** (`/dev/rg_cam0`, a user-space process). Makes a synthetic 30 fps frame (sequence number, capture time, checksum). Has a fault-injection hook that simulates driver bugs |
 | `rear_view` | 40 | The rear-view application. Sends a frame to the display path only if it is fresh and valid; otherwise sends a "camera fault" warning |
@@ -23,7 +24,8 @@ Priorities follow one rule: the safety path (supervisor > gear > camera > rear v
  |  picture, banner, |   frames,    |      ^ gear state (shm) + event                   |
  |  2.0 s timer,     |   warnings,  | gear_svc (48) <-- UDP 7835 -- rg_ctl / rg_test     |
  |  event log, CSV   |   events     | supervisor (50): start, restart, probe cam_drv     |
- +-------------------+              | infotainment (10): the thing that fails            |
+ +-------------------+              | plms (50): starts / restarts cam_drv               |
+                                    | infotainment (10): the thing that fails            |
                                     +--------------------------------------------------+
 ```
 
@@ -43,11 +45,11 @@ Display-side details: the picture seen by a person can still be up to about 250 
 | Fault (simulated) | Where | What happens |
 |---|---|---|
 | Infotainment frozen / endless loop / crash / slow start | `infotainment` | Nothing in the camera path depends on it. The supervisor restarts a crashed head unit |
-| Driver crash (NULL pointer, SIGSEGV) | `cam_drv` | `waitpid` sees it at once, restart in about 40 ms. Only this process dies |
-| Driver endless loop / blocked on a lock | `cam_drv` | The driver is alive but silent: the 100 ms probe does not make progress for 300 ms -> `SIGKILL` -> restart (about 0.3 s). Rear view warns if the gap exceeds 250 ms |
+| Driver crash (NULL pointer, SIGSEGV) | `cam_drv` | PLMS sees the exit and restarts it in about 35 ms (with `RG_SUP=builtin`: the supervisor's `waitpid`, about 40 ms). Only this process dies |
+| Driver endless loop / blocked on a lock | `cam_drv` | The driver is alive but silent: the supervisor's 100 ms probe does not make progress for 300 ms -> `SIGKILL` -> PLMS restarts it (about 0.3 s in total). Rear view warns if the gap exceeds 250 ms |
 | Driver frozen (alive, same frame forever) | `cam_drv` | Not accepted by `rear_view` (no new sequence) -> warning; supervisor kills and restarts it |
 | Driver sends black or damaged frames | `cam_drv` | Rejected by `rear_view` -> warning (the supervisor does not look at pixels; a restart would not necessarily help) |
-| "Fault code latch" (driver may not restart until next ignition) | test hook `latch` | The warning stays until the latch is released |
+| "Fault code latch" (driver may not restart until next ignition) | test hook `latch` | The warning stays until the latch is released. PLMS restarts the driver regardless, so with PLMS the restarted `cam_drv` itself waits, without registering `/dev/rg_cam0`, until the latch is released (to the rear view this is the same as a dead driver); with `RG_SUP=builtin` the supervisor does not restart it |
 
 The kernel never runs the driver's code: a crash or hang is an ordinary process failure. That is the property the comparison in the README is about.
 
@@ -63,6 +65,7 @@ All timestamps are the VM's `CLOCK_MONOTONIC`. `T_img` = gear lever sends R -> `
 ## 8. Ports used
 UDP 7830 (VM -> host display path), TCP 7831 (host web viewer), UDP 7835/7836 (loopback inside the VM).
 
-## 9. Test-only options (C7 CPU budget cap, C8 PLMS restart)
-- `hog` (`src/hog.c`, test C7, `make c7`): an infotainment CPU load with one busy thread per CPU for 3 s, in three variants: A = `SCHED_RR` priority 10; B = `SCHED_RR` priority 45, uncapped (negative control: everything below 45 starves, including `rear_view` and the network stack `io-sock`, priority 21, that carries the gear event and the display packets); C = `SCHED_SPORADIC` priority 45 with a budget of 30 ms per 100 ms period, then priority 10 until replenished. Safety for B: the busy threads exit at 3 s, the hog main thread (priority 55) exits at 3 s, `alarm()` backs it up, `rg_test` (priority 60) kills it at 3.3 s, and `scripts/c7.sh` restarts the VM if it stops answering after a run. SCHED_SPORADIC is a per-thread cap, not a partition budget shared by a group of processes (adaptive partitioning, APS, is not supported by QNX SDP 8.0, see `docs/aps_feasibility.md`).
-- `RG_SUP=plms` (test C8, `make c8`): the supervisor does not start `cam_drv`; it starts QNX PLMS (Process Launcher and Monitor Service, copied from the SDP by `scripts/plms_put.sh`, instance `/dev/rg_plms`, threads at priority 50, configuration `scripts/rg_plms.cfg`, `repair=RESTART`, no restart wait). PLMS starts `cam_drv` and restarts it whenever it exits. The supervisor keeps the probe and the 300 ms stall decision and kills a stalled driver; PLMS then restarts it. Default (`builtin`): the supervisor restarts `cam_drv` itself, as in section 4.
+## 9. Restart option and test-only load (C8 PLMS restart, C7 CPU budget cap)
+- `hog` (`src/hog.c`, test C7, `make c7`): an infotainment CPU load with one busy thread per CPU for 3 s, in three variants: A = `SCHED_RR` priority 10; B = `SCHED_RR` priority 45, uncapped (negative control: everything below 45 can starve. What the test showed directly is that the gear event itself, sent over loopback UDP through the network stack `io-sock`, priority 21, was not delivered until the load stopped; `rear_view`, priority 40, would also be starved, but the test does not separate the two, and the size of B's failure is specific to this rig's gear path); C = `SCHED_SPORADIC` priority 45 with a budget of 30 ms per 100 ms period, then priority 10 until replenished. Safety for B: the busy threads exit at 3 s, the hog main thread (priority 55) exits at 3 s, `alarm()` backs it up, `rg_test` (priority 60) kills it at 3.3 s, and `scripts/c7.sh` restarts the VM if it stops answering after a run. SCHED_SPORADIC is a per-thread cap, not a partition budget shared by a group of processes (adaptive partitioning, APS, is not supported by QNX SDP 8.0, see `docs/aps_feasibility.md`).
+- `RG_SUP=plms` (**default** since 2026-12-05, after test C8, `make c8`): the supervisor does not start `cam_drv`; it starts QNX PLMS (Process Launcher and Monitor Service, copied from the SDP by `scripts/plms_put.sh`, which `make deploy` runs; instance `/dev/rg_plms`, threads at priority 50, configuration `scripts/rg_plms.cfg`, `repair=RESTART`, no restart wait). PLMS starts `cam_drv` and restarts it whenever it exits. The supervisor keeps the probe and the 300 ms stall decision and kills a stalled driver; PLMS then restarts it. If PLMS is missing on the VM the supervisor stops at once with an error (nothing is started); if it is missing in the SDP, `make deploy` stops with an error naming the SDP packages. The PLMS configuration syntax was inferred from `plms -d` and the binary (the SDP has no PLMS documentation or example); it passes the `plms -d` dry run. `rg_test` logs the parent process of the running `cam_drv` (`PAR ... cam_parent=plms`) as direct evidence of who started it.
+- `RG_SUP=builtin`: the supervisor restarts `cam_drv` itself with `waitpid` (the configuration of the bench, C4 and C7 measurements). PLMS is not needed.

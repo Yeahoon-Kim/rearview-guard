@@ -1,5 +1,5 @@
 /* supervisor: starts the stack and keeps it alive, priority 50 (above every other component).
- *   supervisor [iso|mono] [info_init_ms] [host_ip]
+ *   supervisor [iso|mono] [info_init_ms] [host_ip] [plms|builtin]
  * - Starts gear_svc, cam_drv, rear_view (iso only) and infotainment at once (staged start: nothing waits for the head unit).
  * - A process that exits is restarted immediately (waitpid).
  * - A process that is alive but not working is found by an active probe: every 100 ms read one frame from /dev/rg_cam0 the way
@@ -7,9 +7,12 @@
  *   (hung, frozen), cam_drv gets SIGKILL and is restarted. Thresholds are design variables.
  * - Test hook: ctl->latch_cam = 1 keeps a dead cam_drv dead (models a fault code that blocks the camera until the next ignition).
  * Creates the shared control block. Events are also sent to the host viewer as text.
- * Option (test C8): 4th argument "plms" = cam_drv is started and restarted by QNX PLMS (Process Launcher and Monitor Service,
- * instance /dev/rg_plms, config rg_plms.cfg, repair=RESTART). The supervisor then only probes, decides "stalled" (same 100 ms /
- * 300 ms rule) and kills a stalled cam_drv; it never starts cam_drv itself. Default ("builtin") is unchanged. */
+ * Restart of cam_drv, 4th argument:
+ *   "plms" (default) = cam_drv is started and restarted by QNX PLMS (Process Launcher and Monitor Service, copied from the SDP by
+ *   `make deploy`, instance /dev/rg_plms, config rg_plms.cfg, repair=RESTART). The supervisor then only probes, decides "stalled"
+ *   (same 100 ms / 300 ms rule) and kills a stalled cam_drv; it never starts cam_drv itself. The latch test hook is then enforced
+ *   by cam_drv itself (a restarted cam_drv waits before registering /dev/rg_cam0 while the latch is set).
+ *   "builtin" = the supervisor restarts cam_drv itself (waitpid); this is how the bench, C4 and C7 tables were measured. */
 #include "rg.h"
 static ctl_t *C;
 static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
@@ -27,13 +30,21 @@ static void start_cam(void) {
     C->t_respawn = now_ns(); C->t_probe_ok = 0;
 }
 static void start_info(void) { char init[16]; snprintf(init, sizeof(init), "%d", C->info_init_ms); C->info_ready = 0; C->pid_info = spawn("infotainment", mode, init); }
+static void check_plms(void) {  /* called before anything is started, so a missing PLMS leaves no processes behind */
+    if (access(BASE "plms", X_OK) < 0 || access(BASE "libplms.so.1", R_OK) < 0 || access(BASE "rg_plms.cfg", R_OK) < 0) {
+        fprintf(stderr, "supervisor: QNX PLMS not found in " BASE " (plms, libplms.so.1, rg_plms.cfg). Run `make deploy` (copies it "
+                        "from the QNX SDP) or use the own-supervisor restart: RG_SUP=builtin\n");
+        host_event(C, "supervisor: ERROR QNX PLMS missing on the target (run make deploy, or use RG_SUP=builtin)");
+        exit(3);
+    }
+}
 static void start_plms(void) {   /* PLMS daemonizes itself; the forked child exits at once */
     pid_t p = fork();
     if (p == 0) {
         setenv("LD_LIBRARY_PATH", BASE, 1);
         execl(BASE "plms", "plms", "-i", PLMS_NAME, "-p", "50r", "-D", "repair=RESTART,restart_wait_time=0,max_tries=1000000",
               "-s", "cam_drv", BASE "rg_plms.cfg", (char *)NULL);
-        _exit(127);
+        perror("supervisor: exec plms"); _exit(127);
     }
 }
 static void *monitor(void *a) {
@@ -86,13 +97,15 @@ int main(int argc, char **argv) {
     C->mono = !strcmp(mode, "mono"); C->info_init_ms = argc > 2 ? atoi(argv[2]) : 0;
     snprintf(C->host_ip, sizeof(C->host_ip), "%s", argc > 3 ? argv[3] : DEFAULT_HOST_IP);
     C->pid_sup = getpid(); C->t_sup_start = now_ns();
-    plms = argc > 4 && !strcmp(argv[4], "plms"); C->sup_plms = plms;
+    plms = !(argc > 4 && !strcmp(argv[4], "builtin")); C->sup_plms = plms;   /* default: PLMS restarts cam_drv */
+    if (plms) check_plms();
     C->pid_gear = spawn("gear_svc", NULL, NULL);
     if (plms) start_plms(); else start_cam();
     if (!C->mono) C->pid_view = spawn("rear_view", NULL, NULL);
     start_info();
     pthread_t th; pthread_create(&th, NULL, probe, NULL); pthread_create(&th, NULL, monitor, NULL);
     host_event(C, C->mono ? "supervisor: stack up (MONO baseline: rear view inside infotainment)" : "supervisor: stack up (isolated: gear_svc, cam_drv, rear_view, infotainment)");
+    host_event(C, plms ? "supervisor: cam_drv restarts by QNX PLMS (supervisor detects stalls and kills)" : "supervisor: cam_drv restarts by the supervisor itself (RG_SUP=builtin)");
     for (;;) {
         int st; pid_t p = waitpid(-1, &st, 0);
         if (p < 0) { if (errno == EINTR) continue; sleep_ns(10000000); continue; }

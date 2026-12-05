@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # One-line demo:  make demo     (needs: VM running, `make build deploy` done; opens nothing by itself)
 # Starts the host viewer (http://localhost:7831), then walks through the faults. Watch the browser page and this terminal.
-# DEMO_PAUSE=seconds per step (default 4).
+# DEMO_PAUSE=seconds per step (default 4). RG_SUP=plms (default: QNX PLMS restarts the camera driver) or builtin (the supervisor does).
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 P=${DEMO_PAUSE:-4}
 step() { echo; echo "=== $*"; }
 ctl() { vm_ssh "$RG_REMOTE/rg_ctl $*"; }
-start_stack() { vm_ssh "slay -9 -f supervisor gear_svc cam_drv rear_view infotainment 2>/dev/null; sleep 0.5; RG_CAM=${RG_CAM:-default} nohup $RG_REMOTE/supervisor $1 0 $RG_HOST_IP </dev/null >/dev/null 2>&1 & sleep 1.5; exit 0"; }
+start_stack() { vm_ssh "slay -9 -f plms 2>/dev/null; slay -9 -f supervisor gear_svc cam_drv rear_view infotainment 2>/dev/null; sleep 0.5; RG_CAM=${RG_CAM:-default} nohup $RG_REMOTE/supervisor $1 0 $RG_HOST_IP ${RG_SUP:-plms} </dev/null >/dev/null 2>&1 & sleep 1.5; exit 0"; }
 python3 "$RG_DIR/host/viewer.py" --text & V=$!
 trap 'kill $V 2>/dev/null; bash "$RG_DIR/scripts/stackstop.sh" >/dev/null 2>&1' EXIT
 sleep 1
@@ -19,7 +19,7 @@ step "2. Normal: gear R -> picture appears"; ctl gear R; sleep "$P"; ctl gear D;
 step "3. Infotainment FROZEN (SIGSTOP). Gear R -> picture still appears"; ctl info stop; sleep 0.5; ctl gear R; sleep "$P"; ctl gear D; ctl info cont; sleep 1
 step "4. Infotainment CRASH (SIGKILL) and endless loop (CPU hog). Gear R -> picture still appears"
 ctl info crash; sleep 0.5; ctl gear R; sleep "$P"; ctl gear D; sleep 5; ctl info hang; sleep 0.5; ctl gear R; sleep "$P"; ctl gear D; sleep 1
-step "5. Camera DRIVER faults while driving in reverse (driver is a process: crash / endless loop / blocked -> supervisor restarts it)"
+step "5. Camera DRIVER faults while driving in reverse (driver is a process: crash / endless loop / blocked -> the supervisor kills a stalled driver and QNX PLMS restarts it; with RG_SUP=builtin the supervisor restarts it)"
 ctl gear R; sleep 2; for f in crash spin block; do echo "-- cam $f"; ctl cam $f; sleep 2.5; done; ctl gear D; sleep 1
 step "6. Camera gives no fresh picture (driver frozen, restart blocked): NO old picture, warning within 500 ms"
 ctl latch on; ctl gear R; sleep 2; echo "-- cam freeze"; ctl cam freeze; sleep "$P"; echo "-- release: driver restarts, picture returns"; ctl latch off; sleep 2; ctl gear D; sleep 1

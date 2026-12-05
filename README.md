@@ -6,7 +6,7 @@ Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** 
 
 - the camera driver, the gear signal, the rear-view application, the supervisor and the infotainment simulator are **separate QNX processes** (the driver is a resource manager, not kernel code);
 - the rear view shows **only fresh, valid frames** (captured within 200 ms, new sequence number, valid checksum, not black) and otherwise raises a **"camera fault" warning within 500 ms** (measured about 250 ms) instead of showing an old picture;
-- a supervisor at priority 50 restarts any process that dies and kills a driver that is alive but silent (100 ms probe, 300 ms stall decision);
+- the camera driver is started and restarted by **QNX PLMS** (Process Launcher and Monitor Service, from the QNX SDP); our supervisor at priority 50 kills a driver that is alive but silent (100 ms probe, 300 ms stall decision) and restarts the other processes if they die (option `RG_SUP=builtin`: the supervisor also restarts the driver itself, as in the earlier measurements);
 - fault-injection tools and a bench compare it with a **monolithic baseline** where the rear view lives inside the infotainment process.
 
 ## The claim (and what we do not claim)
@@ -15,6 +15,7 @@ Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** 
 We do **not** claim that Linux cannot do it, that this is certified or compliant with FMVSS 111, that any recalled vehicle used QNX or any particular OS (no recall document names the OS), or that the monolithic baseline is any manufacturer's real software (it is our model of how the recall descriptions read).
 
 ## Results (QNX 8.0 x86_64 VM, 2 vCPU; synthetic camera frames; simulated faults)
+**Restart configuration of these numbers.** Sections 1, 2 and 4 were measured with the earlier default, in which our supervisor restarts the camera driver itself (now `RG_SUP=builtin`; `make bench RG_SUP=builtin` etc. reproduce exactly that configuration). Section 5 measured both. Since 2026-12-05 the default is the PLMS restart (section 5); with it, `make test` (3/3) and short runs of `make bench`, `make c4` and `make c8` were re-run and gave the same pass/fail picture (see "Verification status"), but the full-size tables were not re-measured with PLMS.
 
 ### 1. Infotainment and driver faults: isolated vs. monolithic (`make bench`)
 This is a **structure effect (confirmed on our model), not a QNX-specific effect**: the same separation could be built on any OS. The monolithic column is our model of how recall descriptions read.
@@ -89,22 +90,26 @@ An infotainment CPU load (`hog`: one busy thread per CPU, 3 s) is started; gear 
 | infotainment load variant | picture within 2.0 s | p50 / max ms | largest gap between frames, max ms | VM did not answer ping (longest gap) |
 |---|---|---|---|---|
 | A: priority 10 (normal) | **90/90 = 100%** | 7.6 / 16 | 53 | 0.6 s |
-| B: priority 45, no cap (negative control) | **70/90 = 77.8%** | 1214 / 2494 | 48 | 3.2 s per load burst |
+| B: priority 45, no cap (negative control) | **70/90 = 77.8%** | 1214 / 2494 (a) | 48 (b) | 3.2 s per load burst |
 | C: priority 45 with SCHED_SPORADIC cap (30 ms per 100 ms, then priority 10) | **90/90 = 100%** | 8.0 / 39 | 80 | 0.5 s |
 
-**With a QNX SCHED_SPORADIC budget, an infotainment load running at a priority above the rear view could not take the CPU away from the rear view: 90/90 pictures within 2.0 s, versus 77.8% without the cap.** All three pre-registered checks passed. In B every event whose R came in the first 0.9 s of the load failed; R events after about 1.0 s still passed because the load stops itself at 3.0 s (a safety rule), so 77.8% understates what an endless uncapped load would do. In B the VM stopped answering for about 3.2 s per burst and then recovered by itself; no VM restart was needed (host watchdog: no events). The uncapped load starves not only `rear_view` (priority 40) but also the QNX network stack (`io-sock`, priority 21) that carries the gear event and the display packets.
+(a) Over the 86 events that got a picture at all; 4 events got none. (b) In B frames exist only after the load stopped; the 1.2 to 2.5 s wait before the first frame is not counted as a frame gap.
+
+**With a QNX SCHED_SPORADIC budget, an infotainment load running at a priority above the rear view was limited to its budget (30 ms per 100 ms), and the rear view still got its picture within 39 ms (90/90 within 2.0 s), versus 77.8% without the cap.** The cap does not make the load invisible: compared with A, p99 rose from 14 to 38 ms and the largest frame gap from 53 to 80 ms. All three pre-registered checks passed. In B every event whose R came in the first 0.9 s of the load failed; R events after about 1.0 s still passed because the load stops itself at 3.0 s (a safety rule), so 77.8% understates what an endless uncapped load would do. In B the VM stopped answering for about 3.2 s per burst and then recovered by itself; no VM restart was needed (host watchdog: no events). In B the gear event itself (sent over loopback UDP through the QNX network stack `io-sock`, priority 21) could not be delivered until the load stopped; `rear_view` (priority 40) would also be starved, but this test does not separate the two. A real vehicle's gear signal path differs (e.g. CAN), so the size of B's failure is specific to this test rig.
 
 What this does **not** show: SCHED_SPORADIC is a per-thread cap, not an adaptive-partitioning (APS) style guaranteed share for a group of processes (APS is not supported in QNX SDP 8.0, `docs/aps_feasibility.md`). The same kind of cap exists on Linux (`SCHED_DEADLINE`, cgroup `cpu.max`), so this is not a QNX-only capability. It covers CPU time only, not memory, locks or I/O.
 
 ### 5. Driver restart by the QNX service PLMS (requirement "C8", `make c8`, details `results/c8/analysis_c8.md`)
-Option `RG_SUP=plms`: QNX PLMS (Process Launcher and Monitor Service, from the SDP) starts `cam_drv` and restarts it whenever it exits; our supervisor only detects a stalled driver (100 ms probe, 300 ms) and kills it. Same driver faults as section 3, R 0.2 to 3.0 s after the fault, n = 90 per cell (30 x 3). Criterion fixed before the run: PLMS configuration >= 99% for every fault.
+PLMS configuration (now the default, `RG_SUP=plms`): QNX PLMS (Process Launcher and Monitor Service, from the SDP) starts `cam_drv` and restarts it whenever it exits; our supervisor only detects a stalled driver (100 ms probe, 300 ms) and kills it. Same driver faults as section 3, R 0.2 to 3.0 s after the fault, n = 90 per cell (30 x 3). Criterion fixed before the run: PLMS configuration >= 99% for every fault.
 
 | restart by | crash | spin (endless loop) | block (lock held forever) |
 |---|---|---|---|
 | **PLMS** (QNX service) | **90/90 = 100%**, recovery p50 35 / max 94 ms | **90/90 = 100%**, recovery 258 / 321 ms | **90/90 = 100%**, recovery 266 / 318 ms |
-| our supervisor (default) | 90/90 = 100%, recovery 34 / 78 ms | 90/90 = 100%, recovery 263 / 318 ms | 90/90 = 100%, recovery 267 / 322 ms |
+| our supervisor (`RG_SUP=builtin`) | 90/90 = 100%, recovery 34 / 78 ms | 90/90 = 100%, recovery 263 / 318 ms | 90/90 = 100%, recovery 267 / 322 ms |
 
-Recovery = fault -> new driver registered. **The restart can be done by the QNX service PLMS instead of our own code with the same result** (pre-registered check passed). Spin and block recovery is dominated by our 300 ms stall decision, which PLMS does not replace. Limits: PLMS is not part of the mkqnximage VM image; `scripts/plms_put.sh` copies it from the installed SDP, and its configuration syntax was worked out from `plms -d` and the binary because the SDP has no PLMS documentation or example (the configuration passes `plms -d`). The default configuration is still our supervisor. As in section 3, recovery is fast compared with the R window, so only a few R events arrive while the driver is down.
+Recovery = fault -> new driver registered. **The restart can be done by the QNX service PLMS instead of our own code with the same result** (pre-registered check passed): in 270 of 270 faults PLMS brought up a new driver process, and recovery times match our supervisor's. Spin and block recovery is dominated by our 300 ms stall decision, which PLMS does not replace. Recovery is fast compared with the R window (0.2 to 3.0 s after the fault), so few R events arrived while the driver was down: 7 of 270 with PLMS (crash 0, spin 2, block 5) and 6 of 270 with our supervisor (crash 0, spin 2, block 4). C8 therefore shows that PLMS restarts the driver as reliably and as fast as our supervisor; it is not a separate test of the 2.0 s deadline while the driver is dead (crash events never landed in the outage).
+
+Because the result was the same, **PLMS is now the default restart for `cam_drv`** (`make deploy` copies it to the VM); `RG_SUP=builtin` keeps the own-supervisor restart. Each test run now logs which process started the running driver (`PAR ... cam_parent=plms` lines in the run logs, read from `/proc/<parent pid>/exefile`); the C8 measurement above predates this and has only indirect evidence (new driver pid each time, the supervisor never calls its restart code in this configuration). Limits: PLMS is not part of the mkqnximage VM image; `scripts/plms_put.sh` (run by `make deploy`) copies it from the installed SDP (packages `com.qnx.qnx800.target.qplms` and `.qplms.utils`). Its configuration syntax was **inferred** from `plms -d` and the binary because the SDP has no PLMS documentation or example; the configuration passes the `plms -d` dry run, but we have not checked it against QNX documentation. Using PLMS here is not a safety certification claim.
 
 ## How it is built
 See `docs/architecture.md`. Short version:
@@ -113,16 +118,18 @@ See `docs/architecture.md`. Short version:
  gear lever --> gear_svc(48) --event--> rear_view(40) --UDP--> host viewer (picture / red banner)
                                            |  reads fresh frames        ^
                                            v                            | events
-                                        cam_drv(45) = /dev/rg_cam0     supervisor(50) restarts, probes
+                                        cam_drv(45) = /dev/rg_cam0     supervisor(50) probes, kills a stalled driver,
+                                          ^ started/restarted by        restarts the other processes
+                                          QNX PLMS (50)
  infotainment(10) = the thing that fails (frozen / hung / crashed / slow start)
 ```
-QNX features used: resource manager (`/dev/rg_cam0`), process isolation and message passing, fixed priorities (SCHED_RR), `waitpid` death notification and restart, POSIX shared memory for the gear state; in tests C7/C8 also `SCHED_SPORADIC` (CPU budget cap) and PLMS (restart service, option `RG_SUP=plms`).
+QNX features used: resource manager (`/dev/rg_cam0`), process isolation and message passing, fixed priorities (SCHED_RR), PLMS (restart service for the driver, default) and `waitpid` death notification and restart for the other processes, POSIX shared memory for the gear state; in test C7 also `SCHED_SPORADIC` (CPU budget cap).
 
 ## Install and run
-Requirements: Ubuntu 22.04+ or WSL2 Ubuntu, **QNX Software Development Platform 8.0** (free non-commercial license; not included), QEMU with KVM, Python 3 (standard library only). Details and the clean-install procedure: `docs/install.md`.
+Requirements: Ubuntu 22.04+ or WSL2 Ubuntu, **QNX Software Development Platform 8.0** (free non-commercial license; not included) including its PLMS packages (`com.qnx.qnx800.target.qplms`, `.qplms.utils`; they were part of our SDP install), QEMU with KVM, Python 3 (standard library only). Details and the clean-install procedure: `docs/install.md`.
 ```
 make setup-host setup-vm vm-start   # once: packages, QNX VM (mkqnximage), boot
-make deploy                          # build with qcc + copy to the VM
+make deploy                          # build with qcc + copy to the VM, plus QNX PLMS from the SDP (stops with a clear error if missing)
 make demo                            # one-line demo; open http://localhost:7831
 make test                            # 1-2 min pass/fail check
 make bench                           # isolated vs monolithic table (make bench N=4 for a short run)
@@ -130,6 +137,7 @@ make c4                              # stale-picture/warning matrix (about 90 mi
 make c7                              # CPU budget cap A/B/C (about 30 min; make c7 N=3 REPS=1 for a 3 min run)
 make c8                              # PLMS restart vs. supervisor restart (about 60 min; make c8 N=3 REPS=1 for a 5 min run)
 ```
+Restart option `RG_SUP` (default `plms`): `make deploy test RG_SUP=builtin` (or `RG_SUP=builtin` for demo/bench/c4/c7) uses the own-supervisor restart of the camera driver and does not need PLMS. `make c8` always runs both.
 Camera source options (`RG_CAM`, default = the plain synthetic square used for all measurements): `RG_CAM=scene make demo` shows a synthetic reversing scene (guide lines, an obstacle that approaches, frame number and time stamped on every frame, so a frozen picture is visible at a glance); `RG_CAM=raw:/data/home/root/rg/clip.raw` plays a real video converted by `scripts/video_to_raw.sh clip.mp4` (needs ffmpeg; run the viewer with `--video`; no video is included in this repository). Frame size, 30 fps and the freshness rules are identical for all sources; the pre-registered tests were measured with the default source and the scene source was re-checked with a short C4 run (all frames verified, warnings 235-251 ms).
 
 Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|crash`, `cam crash|spin|block|freeze|black|corrupt|clear`, `latch on|off`, `status`.
@@ -148,12 +156,13 @@ Manual fault injection on the VM (`rg_ctl`): `gear R|D`, `info stop|cont|hang|cr
 - **The baseline is a model.** Monolithic = rear view inside the infotainment process (our reading of recall descriptions). It uses the same freshness filter, so stale-picture suppression is not what separates the two; availability and the warning path are. Its failures under "5 s restart" depend on the assumed slow start-up (recalls describe 6 to 11 s).
 - **The Linux comparison** was run in a separate research harness (QEMU Ubuntu guests, a kernel module we wrote, a hardening we designed); an independent kernel expert may harden better. It is not reproduced by `make bench`.
 - **C4 limits.** (1) The warning delay is a design constant (about 250 ms), so the 500 ms criterion mostly confirms that the constant was implemented, not that the margin was hard-won. (2) There is no negative control with the freshness/validity filter switched off. (3) A camera that repeats the same image under a new counter value (fresh sequence number and timestamp, identical pixels) is not detected. (4) A repetition set of the C4 run was discarded and re-run after a code fix; the earlier run could not be stopped cleanly and may have overlapped in time with the final repetition-1 run (no evidence that it did; see the project log). The discarded set is not in this repository; its checks also passed.
-- Short outages are by design not warnings: the supervisor restarts a crashed driver in about 40 ms, below the 250 ms warning delay. A frame can be shown up to about 250 ms after the camera stops before the warning replaces it.
+- Short outages are by design not warnings: PLMS (or, with `RG_SUP=builtin`, the supervisor) restarts a crashed driver in about 40 ms, below the 250 ms warning delay. A frame can be shown up to about 250 ms after the camera stops before the warning replaces it.
 - **Security note.** This is a test rig: `/dev/rg_cam0` and the shared-memory block are world-accessible (mode 0666), the camera driver always contains the fault-injection hook, and the host viewer binds 0.0.0.0 (UDP 7830, HTTP 7831). Run it only on a private machine/network; a production design would remove the hook and restrict permissions.
 - Safety: priority-45 endless-loop fault (`cam spin`) stops itself after 3 s and is killed by the supervisor after about 0.3 s; do not run busy loops above priority 35 elsewhere on the VM. The only other one is the C7 negative control (`hog B`, priority 45, all CPUs), which stops itself after 3 s with four independent stops on the VM and a host-side watchdog that restarts the VM if it stops answering.
 
 ## Verification status
 - `make test`, `make demo`, `make bench` and `make c4` were run on the author machine (WSL2 Ubuntu 26.04, QNX SDP 8.0 x86_64 VM, QEMU 10.2 + KVM, 2026-12-04/05). `make test` passes 3/3 checks.
+- After PLMS became the default (2026-12-05, author machine): `make test` 3/3 with PLMS (all `PAR` lines `cam_parent=plms`) and 3/3 with `RG_SUP=builtin` (`cam_parent=supervisor`); `make demo` all 8 steps (driver restarts reported as "PLMS restarted cam_drv"; the latched freeze kept the warning until release); `make bench N=4`: isolated 100% in all 7 rows, monolithic 0% for frozen / hang / crash; `make c4 N=3 REPS=1`: verdict PASS, warnings 231 to 264 ms, 0 stale / bad / repeated frames; `make c8 N=3 REPS=1`: PASS (recovery p50 PLMS 34 / 228 / 278 ms, own supervisor 36 / 234 / 233 ms for crash / spin / block), and every logged driver parent matched the configuration (plms 15/15, supervisor 15/15). These are short runs (n = 3 to 6 per row), not a re-measurement of the tables. A missing PLMS gives a clear error in `make deploy` (SDP) and in `make test` (VM), checked by removing it.
 - A clean-install test (fresh Linux user, fresh `git clone`, new VM image; details and what is not covered: `docs/install_test_report.md`) passed build, deploy, `make test`, `make demo`, a small `make bench` and a short `make c4`.
 - The results were produced by the code in this repository, but an independent reviewer has not yet re-checked them. The pre-registered C4 criterion is in the project plan, not in this repository.
 - Not covered: aarch64 build (`scripts/build.sh aarch64le` exists, untested), real hardware, real camera.
