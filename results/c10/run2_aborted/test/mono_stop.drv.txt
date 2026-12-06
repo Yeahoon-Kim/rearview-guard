@@ -1,0 +1,16 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=bench sup=plms mode=mono cond=stop n=5 seed=3
+PAR start sup=plms cam_pid=14888986 cam_parent_pid=14876697 cam_parent=plms supervisor_pid=14872599 restarts_cam=0 screen_view_pid=0 restarts_screen_view=0
+K 1 stop x 1642316263870
+R 1 1643136663821 stop x ep=1
+D 1 1643537289771
+R 2 1643845514446 stop x ep=2
+D 2 1644246301449
+R 3 1644557366119 stop x ep=3
+D 3 1644958419857
+R 4 1645267308561 stop x ep=4
+D 4 1645668769775
+R 5 1645990519629 stop x ep=5
+D 5 1646391308399
+PAR end sup=plms cam_pid=14888986 cam_parent_pid=14876697 cam_parent=plms supervisor_pid=14872599 restarts_cam=0 screen_view_pid=0 restarts_screen_view=0
+END 5

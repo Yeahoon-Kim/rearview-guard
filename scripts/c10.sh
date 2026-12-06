@@ -15,6 +15,10 @@ ncpu=$(vm_ssh "pidin info" | grep -ci '^ *processor[0-9]')
 export RG_CPUS=1 RG_PIN=auto
 { echo "c10.sh $(date -Is) tests: $TESTS RG_VCPUS=$RG_VCPUS commit $(git -C "$RG_DIR" rev-parse --short HEAD 2>/dev/null)$(git -C "$RG_DIR" diff --quiet 2>/dev/null || echo ' (+ uncommitted changes)')"
   vm_ssh "pidin info; df -k /data"; } >> "$OUT/config.txt" 2>&1
+# QNX Screen and vncserv keep running between runs (screen_view starts them once). Stop them so the first pinned screen_view
+# restarts them with the safety-core mask (a copy started earlier without pinning ran on all 4 cores).
+vm_ssh "slay -9 -f screen_view vncserv screen 2>/dev/null; i=0; while pidin ar | grep -v grep | grep -qE 'screen_view|vncserv|screen.conf' && [ \$i -lt 40 ]; do sleep 0.25; i=\$((i+1)); done; rm -f /dev/shmem/rg_disp; exit 0"
+echo "c10.sh: Screen / vncserv stopped (restarted pinned by the first run)" >> "$OUT/config.txt"
 for t in $TESTS; do
   D=$OUT/$t
   if [ -e "$D" ]; then echo "results/c10/$t exists: not overwritten, skipped"; continue; fi

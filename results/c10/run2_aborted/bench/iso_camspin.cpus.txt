@@ -1,0 +1,81 @@
+CPUS ncpu=4 samples=2197 interval_ms=20 seconds=50.1 pin=on safe_mask=0x3 ai_mask=0xc
+CPURUN safety threads_seen=71 samples=1566 cpu0=774 cpu1=792 cpu2=0 cpu3=0 outside=0
+CPUGRP safety threads_seen=71 samples=66668 cpu0=34096 cpu1=31868 cpu2=380 cpu3=324 outside=704
+CPURUN ai threads_seen=3 samples=855 cpu0=0 cpu1=0 cpu2=424 cpu3=431 outside=0
+CPUGRP ai threads_seen=3 samples=6420 cpu0=1 cpu1=3 cpu2=2742 cpu3=3674 outside=4
+CPUTHR screen pid=1630239 tid=1 group=safety cpu0=0 cpu1=2197 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=1630239 tid=2 group=safety cpu0=356 cpu1=1841 cpu2=0 cpu3=0 run0=2 run1=3 run2=0 run3=0
+CPUTHR screen pid=1630239 tid=3 group=safety cpu0=2197 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=1630239 tid=4 group=safety cpu0=349 cpu1=1848 cpu2=0 cpu3=0 run0=4 run1=6 run2=0 run3=0
+CPUTHR screen pid=1630239 tid=5 group=safety cpu0=2197 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=1630239 tid=6 group=safety cpu0=2197 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=1630239 tid=7 group=safety cpu0=1202 cpu1=995 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=1630239 tid=8 group=safety cpu0=2197 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR vncserv pid=1650722 tid=1 group=safety cpu0=883 cpu1=1314 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR vncserv pid=1650722 tid=2 group=safety cpu0=1075 cpu1=1119 cpu2=2 cpu3=1 run0=16 run1=22 run2=0 run3=0
+CPUTHR supervisor pid=19324951 tid=1 group=safety cpu0=2139 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR supervisor pid=19324951 tid=2 group=safety cpu0=1094 cpu1=1045 cpu2=0 cpu3=0 run0=0 run1=2 run2=0 run3=0
+CPUTHR supervisor pid=19324951 tid=3 group=safety cpu0=981 cpu1=1158 cpu2=0 cpu3=0 run0=2 run1=0 run2=0 run3=0
+CPUTHR gear_svc pid=19329048 tid=1 group=safety cpu0=910 cpu1=1229 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=1 group=safety cpu0=0 cpu1=2138 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=2 group=safety cpu0=792 cpu1=1031 cpu2=169 cpu3=146 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=3 group=safety cpu0=807 cpu1=946 cpu2=208 cpu3=177 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=4 group=safety cpu0=0 cpu1=2138 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=5 group=safety cpu0=2138 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=6 group=safety cpu0=1443 cpu1=695 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=7 group=safety cpu0=1935 cpu1=203 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=8 group=safety cpu0=968 cpu1=1170 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=19329049 tid=9 group=safety cpu0=0 cpu1=2138 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen_view pid=19333146 tid=1 group=safety cpu0=1011 cpu1=1128 cpu2=0 cpu3=0 run0=8 run1=8 run2=0 run3=0
+CPUTHR rear_view pid=19329051 tid=1 group=safety cpu0=1058 cpu1=1080 cpu2=1 cpu3=0 run0=8 run1=10 run2=0 run3=0
+CPUTHR rear_view pid=19329051 tid=2 group=safety cpu0=1075 cpu1=1064 cpu2=0 cpu3=0 run0=15 run1=5 run2=0 run3=0
+CPUTHR dist_tx pid=19353628 tid=1 group=safety cpu0=1035 cpu1=1104 cpu2=0 cpu3=0 run0=2 run1=1 run2=0 run3=0
+CPUTHR infotainment pid=19329053 tid=1 group=safety cpu0=1047 cpu1=1092 cpu2=0 cpu3=0 run0=584 run1=633 run2=0 run3=0
+CPUTHR cam_drv pid=19349534 tid=1 group=safety cpu0=80 cpu1=21 cpu2=0 cpu3=0 run0=4 run1=5 run2=0 run3=0
+CPUTHR cam_drv pid=19349534 tid=2 group=safety cpu0=33 cpu1=68 cpu2=0 cpu3=0 run0=0 run1=2 run2=0 run3=0
+CPUTHR ai_dist pid=19333153 tid=1 group=ai cpu0=1 cpu1=1 cpu2=1014 cpu3=1123 run0=0 run1=0 run2=77 run3=77
+CPUTHR ai_depth pid=19333156 tid=1 group=ai cpu0=0 cpu1=2 cpu2=957 cpu3=1183 run0=0 run1=0 run2=171 run3=176
+CPUTHR ai_depth pid=19333156 tid=2 group=ai cpu0=0 cpu1=0 cpu2=771 cpu3=1368 run0=0 run1=0 run2=176 run3=178
+CPUTHR can_vloop pid=19333157 tid=1 group=safety cpu0=1024 cpu1=1115 cpu2=0 cpu3=0 run0=0 run1=1 run2=0 run3=0
+CPUTHR cam_drv pid=19370014 tid=1 group=safety cpu0=28 cpu1=70 cpu2=0 cpu3=0 run0=7 run1=6 run2=0 run3=0
+CPUTHR cam_drv pid=19370014 tid=2 group=safety cpu0=51 cpu1=47 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19374110 tid=1 group=safety cpu0=27 cpu1=69 cpu2=0 cpu3=0 run0=8 run1=4 run2=0 run3=0
+CPUTHR cam_drv pid=19374110 tid=2 group=safety cpu0=62 cpu1=34 cpu2=0 cpu3=0 run0=3 run1=1 run2=0 run3=0
+CPUTHR cam_drv pid=19378206 tid=1 group=safety cpu0=27 cpu1=61 cpu2=0 cpu3=0 run0=4 run1=6 run2=0 run3=0
+CPUTHR cam_drv pid=19378206 tid=2 group=safety cpu0=14 cpu1=74 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19382302 tid=1 group=safety cpu0=75 cpu1=14 cpu2=0 cpu3=0 run0=4 run1=6 run2=0 run3=0
+CPUTHR cam_drv pid=19382302 tid=2 group=safety cpu0=58 cpu1=31 cpu2=0 cpu3=0 run0=1 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19386398 tid=1 group=safety cpu0=25 cpu1=75 cpu2=0 cpu3=0 run0=9 run1=4 run2=0 run3=0
+CPUTHR cam_drv pid=19386398 tid=2 group=safety cpu0=43 cpu1=57 cpu2=0 cpu3=0 run0=2 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19390494 tid=1 group=safety cpu0=20 cpu1=80 cpu2=0 cpu3=0 run0=6 run1=6 run2=0 run3=0
+CPUTHR cam_drv pid=19390494 tid=2 group=safety cpu0=39 cpu1=61 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19394590 tid=1 group=safety cpu0=20 cpu1=85 cpu2=0 cpu3=0 run0=7 run1=3 run2=0 run3=0
+CPUTHR cam_drv pid=19394590 tid=2 group=safety cpu0=51 cpu1=54 cpu2=0 cpu3=0 run0=1 run1=1 run2=0 run3=0
+CPUTHR cam_drv pid=19398686 tid=1 group=safety cpu0=88 cpu1=16 cpu2=0 cpu3=0 run0=10 run1=4 run2=0 run3=0
+CPUTHR cam_drv pid=19398686 tid=2 group=safety cpu0=48 cpu1=56 cpu2=0 cpu3=0 run0=2 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19402782 tid=1 group=safety cpu0=52 cpu1=45 cpu2=0 cpu3=0 run0=4 run1=6 run2=0 run3=0
+CPUTHR cam_drv pid=19402782 tid=2 group=safety cpu0=80 cpu1=17 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19406878 tid=1 group=safety cpu0=53 cpu1=50 cpu2=0 cpu3=0 run0=8 run1=2 run2=0 run3=0
+CPUTHR cam_drv pid=19406878 tid=2 group=safety cpu0=33 cpu1=70 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19410974 tid=1 group=safety cpu0=36 cpu1=52 cpu2=0 cpu3=0 run0=5 run1=6 run2=0 run3=0
+CPUTHR cam_drv pid=19410974 tid=2 group=safety cpu0=29 cpu1=59 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19415070 tid=1 group=safety cpu0=71 cpu1=13 cpu2=0 cpu3=0 run0=6 run1=3 run2=0 run3=0
+CPUTHR cam_drv pid=19415070 tid=2 group=safety cpu0=50 cpu1=34 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19419166 tid=1 group=safety cpu0=78 cpu1=19 cpu2=0 cpu3=0 run0=6 run1=8 run2=0 run3=0
+CPUTHR cam_drv pid=19419166 tid=2 group=safety cpu0=50 cpu1=47 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19423262 tid=1 group=safety cpu0=38 cpu1=47 cpu2=0 cpu3=0 run0=5 run1=5 run2=0 run3=0
+CPUTHR cam_drv pid=19423262 tid=2 group=safety cpu0=35 cpu1=50 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19427358 tid=1 group=safety cpu0=85 cpu1=12 cpu2=0 cpu3=0 run0=4 run1=7 run2=0 run3=0
+CPUTHR cam_drv pid=19427358 tid=2 group=safety cpu0=55 cpu1=42 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19431454 tid=1 group=safety cpu0=53 cpu1=52 cpu2=0 cpu3=0 run0=5 run1=5 run2=0 run3=0
+CPUTHR cam_drv pid=19431454 tid=2 group=safety cpu0=50 cpu1=55 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19435550 tid=1 group=safety cpu0=55 cpu1=43 cpu2=0 cpu3=0 run0=6 run1=4 run2=0 run3=0
+CPUTHR cam_drv pid=19435550 tid=2 group=safety cpu0=48 cpu1=50 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19439646 tid=1 group=safety cpu0=25 cpu1=68 cpu2=0 cpu3=0 run0=9 run1=4 run2=0 run3=0
+CPUTHR cam_drv pid=19439646 tid=2 group=safety cpu0=50 cpu1=43 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19443742 tid=1 group=safety cpu0=58 cpu1=34 cpu2=0 cpu3=0 run0=7 run1=3 run2=0 run3=0
+CPUTHR cam_drv pid=19443742 tid=2 group=safety cpu0=34 cpu1=58 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19447838 tid=1 group=safety cpu0=5 cpu1=108 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=19447838 tid=2 group=safety cpu0=74 cpu1=39 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUVIOL ai_on_safety_cores=0 safety_on_ai_cores=0
+CPUVIOL_ALLSTATES ai_on_safety_cores=4 safety_on_ai_cores=704

@@ -169,3 +169,41 @@ Licence of the model: Depth Anything V2 Small weights are Apache-2.0 according t
 Measured speed (C9c D1, full stack: both AIs, Screen, infotainment load, gear R): **2.5 new depth results per second** (1,083 in 437 s of R time; interval p50 355 ms, p99 594 ms, max 823 ms); age of the source frame when a depth result was shown p50 568 ms, p99 774 ms, max 780 ms. Standalone (no other load) one inference + fit took 182 to 199 ms. The difference is the budget: `infotainment` (priority 10) uses about 0.6 CPU, and `ai_depth` gets priority 11 only for 40 ms per 100 ms per thread. We kept the budget instead of raising it, so the depth distance updates at about 3 per second, not the 5 per second assumed when the 800 ms age limit was set; this makes "no depth distance" frequent even without a fault (see the C9c table in the README).
 
 C9c test hooks (test only): `rg_ctl depth crash|spin|block|mem` or `depth_fault_seq` in the control block: D-crash = NULL write; D-spin = **every** compute thread (an OpenMP parallel region) raises itself to priority 45, keeping `SCHED_SPORADIC` and the budget, records its tid / policy / priority in `/rg_depth`, and loops (stops itself after 10 s; the 5 s watchdog usually kills it first); D-block = blocking read on a pipe; D-mem = 1 MB allocations until `RLIMIT_AS` (stops after 20 s). Security note: like `ai_dist`, `ai_depth` always contains these hooks and `/rg_depth` is world-readable.
+
+## 13. Number of CPUs and core pinning (`RG_VCPUS`, `RG_PIN`; test C10)
+All results up to C9c were measured with **2 vCPUs and no pinning**: every process could run on either CPU, and the safety path was kept ahead
+by priority only. Test C10 adds a second configuration: **4 vCPUs, safety path on cores 0-1, AI on cores 2-3.** It is a configuration of this
+QEMU VM, **not a reproduction of any real automotive SoC** (core count, speed, caches, memory and the absence of a GPU/NPU all differ).
+
+```
+ cores 0-1 (cluster rgsafe, mask 0x3)                              cores 2-3 (cluster rgai, mask 0xc)
+ supervisor 50, plms 50, gear_svc 48, cam_drv 45, rear_view 40,    ai_dist 11 (SCHED_SPORADIC 40/100 ms)
+ screen_view 12 (+ screen, vncserv 11), dist_tx 12, can_vloop 12,  ai_depth 11 (SCHED_SPORADIC 40/100 ms on each of its 2 threads)
+ infotainment 10 (and the C7 hog)
+```
+
+How it is done (QNX processor affinity):
+- QNX 8.0 accepts a thread runmask only if it equals a **CPU cluster** defined by the startup program; the mkqnximage image defines only "all
+  CPUs" and one cluster per CPU (`ThreadCtl` with mask 0x3 returned `EINVAL`). `scripts/vm.sh` therefore boots, with 4 vCPUs, a copy of the
+  image's boot file built with `startup-x86 -c rgsafe:0x3,rgai:0xc` (docs/install.md). Nothing else in the image changes.
+- `supervisor` (with `RG_PIN=auto` and >= 4 CPUs) first sets its own runmask and inherit mask to 0x3 (`ThreadCtl(_NTO_TCTL_RUNMASK_GET_AND_SET_INHERIT)`),
+  so every process it forks inherits cores 0-1 (exec keeps the masks). In the forked child of `ai_dist` / `ai_depth` it sets both masks to
+  0xc just before `exec`, so the AI process and every thread it creates (the libgomp OpenMP worker of `ai_depth` included) run on cores 2-3;
+  `ai_depth` logs the runmask and inherit mask each compute thread actually has (`/tmp/rg_ai_depth.log`, `runmask=0xc inherit_mask=0xc`).
+- **PLMS** starts `cam_drv` with runmask 0xf (all CPUs; seen in the kernel samples, the frame thread ran on cores 2-3 at first), so `cam_drv`
+  pins itself to 0x3 as its first action. Before that, while the dynamic loader runs, it can be on any core for a moment. A `runmask` key that
+  the PLMS binary contains was not accepted in our configuration attempts.
+- `screen_view` starts the Screen server and `vncserv` with fork + exec, so they inherit 0x3. `rg_test` pins the C7 `hog` to 0x3 (it is
+  infotainment load). The test harness `rg_test` itself, `rg_ctl`, ssh and the QNX system servers (io-sock, file systems, procnto's threads)
+  are not pinned.
+- Budgets and priorities are the same as with 2 vCPUs (C9c): pinning changes where threads may run, not how much CPU the AI may use at
+  priority 11.
+
+Checking it (`rg_ctl cpus [s] [ms]`, recorded for every C10 run with `RG_CPUS=1` as `<tag>.cpus.txt`): every 20 ms at priority 60 it reads every
+thread of every stack process from the kernel (procfs `DCMD_PROC_TIDSTATUS`: state and `last_cpu`), re-scans `/proc` every 200 ms and
+follows a forked child under the program it exec'd. C10-3 counts the samples in which a thread was **RUNNING** on a core outside its group.
+`last_cpu` of a thread that is not running is not an execution record: a test program pinned to cores 0-1 never found itself on core 2-3
+(`SchedGetCpuNum`), yet its `last_cpu` named core 2-3 about once per thousand reads while it was blocked (`results/c10/lastcpu_check/`). The
+all-state counts are printed as well. A sampler cannot prove that no thread ever ran on the wrong core between samples; it estimates how often.
+
+Results: README section 8.

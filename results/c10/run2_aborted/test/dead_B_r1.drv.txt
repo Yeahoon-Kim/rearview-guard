@@ -1,0 +1,17 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=c4 sup=plms fault=dead timing=B n=3 seed=3 fresh_ms=200 warn_after_ms=250 probe_ms=100 stall_ms=300
+PAR start sup=plms cam_pid=15204385 cam_parent_pid=15187993 cam_parent=plms supervisor_pid=15183895 restarts_cam=0 screen_view_pid=15188000 restarts_screen_view=0
+R 1 1655152361863 dead B ep=1
+K 1 dead B 1655953257870 healthy=1 write=0
+D 1 1657454454437
+EP 1 dead B K=1655953257870 R=1655152213698 d=800000000 healthy=1 detect=1656178272729 kill=1656178282243 death=1655968282056 restarts_cam=1 view_alive=1
+R 2 1658691577204 dead B ep=2
+K 2 dead B 1659492424380 healthy=1 write=0
+D 2 1660993462123
+EP 2 dead B K=1659492424380 R=1658691404328 d=800000000 healthy=1 detect=1659710802107 kill=1659710812386 death=1657468198251 restarts_cam=2 view_alive=1
+R 3 1662152275270 dead B ep=3
+K 3 dead B 1662953253535 healthy=1 write=0
+D 3 1664454397387
+EP 3 dead B K=1662953253535 R=1662152204508 d=800000000 healthy=1 detect=1663182229963 kill=1663182238081 death=1661010412078 restarts_cam=3 view_alive=1
+PAR end sup=plms cam_pid=15237153 cam_parent_pid=15187993 cam_parent=plms supervisor_pid=15183895 restarts_cam=3 screen_view_pid=15188000 restarts_screen_view=0
+END 3

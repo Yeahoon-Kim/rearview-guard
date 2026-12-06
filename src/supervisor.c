@@ -51,7 +51,11 @@ static void start_plms(void) {   /* PLMS daemonizes itself; the forked child exi
     pid_t p = fork();
     if (p == 0) {
         setenv("LD_LIBRARY_PATH", BASE, 1);
-        execl(BASE "plms", "plms", "-i", PLMS_NAME, "-p", "50r", "-D", "repair=RESTART,restart_wait_time=0,max_tries=1000000",
+        /* C10 pinning: PLMS worker threads otherwise use all CPUs; "-w 2 -C rgsafe,rgsafe" puts its 2 workers in the safety cluster
+         * (startup cluster from scripts/vm.sh). The runmask of the processes it spawns is not settable this way (cam_drv pins itself). */
+        if (pin) execl(BASE "plms", "plms", "-i", PLMS_NAME, "-p", "50r", "-w", "2", "-C", "rgsafe,rgsafe", "-D", "repair=RESTART,restart_wait_time=0,max_tries=1000000",
+              "-s", "cam_drv", BASE "rg_plms.cfg", (char *)NULL);
+        else execl(BASE "plms", "plms", "-i", PLMS_NAME, "-p", "50r", "-D", "repair=RESTART,restart_wait_time=0,max_tries=1000000",
               "-s", "cam_drv", BASE "rg_plms.cfg", (char *)NULL);
         perror("supervisor: exec plms"); _exit(127);
     }

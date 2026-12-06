@@ -27,11 +27,37 @@ make c4              # C4 matrix (30 x 3), about 90 minutes in short chunks (mak
 make c9              # AI distance coexistence (6 conditions x 30 x 3), about 2 hours; needs the AI installed (make c9 N=2 REPS=1: about 5 min)
 make c9b             # control: the AI inside rear_view (RG_AI=inline, 4 conditions x 30), about 35 minutes; needs the AI installed
 make c9c             # detection + depth coexistence (6 conditions x 30 x 3), about 4 hours; needs both installed (make c9c N=2 REPS=1: about 5 min)
+make c10             # 4 vCPUs with core pinning: test, bench, c4, c9, c9c again into results/c10/ (about 5 hours; see "Number of virtual CPUs" below)
 make vm-stop
 ```
 Restart option: by default (`RG_SUP=plms`) QNX PLMS restarts the camera driver. To use our supervisor's own restart instead (no PLMS needed), add `RG_SUP=builtin` to every make command, e.g. `make deploy test demo RG_SUP=builtin`, or `export RG_SUP=builtin`. `make c8` always runs both.
 AI distance option: by default (`RG_AI=auto`) `ai_dist`, `dist_tx` and the virtual CAN device `can_vloop` run if `make deploy` copied the model. The overlay appears in the web viewer and the Screen window; to see objects, use the test picture: `RG_CAM=raw:/data/home/root/rg/ai/photo.raw make demo` (the synthetic frames contain no COCO objects). Read the CAN-format messages on the VM: `/data/home/root/rg/rg_ctl canrx 2`. `RG_AI=off` disables it, `RG_AI=on` makes it mandatory. It is assistive only (camera only, COCO classes only, distance not validated): `docs/architecture.md` section 11.
 QNX Screen output option: by default (`RG_SCREEN=auto`) the rear view is also drawn into a QNX Screen window in the VM (software rendering on a virtual display; there is no GPU or display driver in this setup). To see it, connect any VNC viewer to `<VM IP>:5900` (`make vm-start` prints the IP; no password), or take a PNG without a viewer: `python3 host/rfb_grab.py <VM IP> 5900 shot.png`. `RG_SCREEN=off` disables it, `RG_SCREEN=on` makes it mandatory (error if missing). It does not change the measured path (see `docs/architecture.md`, section 10).
+
+## Number of virtual CPUs (`RG_VCPUS`) and core pinning (`RG_PIN`)
+The VM image is always built with 2 vCPUs (`make setup-vm`, mkqnximage `--cpu=2`). `make vm-start` starts it with `RG_VCPUS` vCPUs (default
+**<<DEFAULT>>**, set in `scripts/env.sh`; override per command, e.g. `RG_VCPUS=2 make vm-start`, or `export RG_VCPUS=2`):
+- `RG_VCPUS` equal to the image value (2): `mkqnximage --run`, exactly as before.
+- Any other value (1 to 4): `scripts/vm.sh` runs mkqnximage's own QEMU command (the `QEMU Command:` line mkqnximage wrote into
+  `~/qnxvm/output/run.log`; if there is none yet, the same command built from `~/qnxvm/local/options`) with only `-smp` changed. Changing the
+  image's CPU option instead (`mkqnximage --cpu=4`) would make mkqnximage rebuild the image, which creates a new disk and loses `/data`; this
+  way no VM file is changed. The command used is in `~/qnxvm/output/run_smp.log`.
+- With 4 vCPUs the VM also boots a second boot image, `~/qnxvm/rg_clusters/ifs.bin`, made once by `vm.sh` with the SDP's `mkifs` from the
+  image's own build file (`output/build/ifs.build`) with one change: `startup-x86 -c rgsafe:0x3,rgai:0xc`. QNX 8.0 accepts a thread runmask
+  only if it matches a CPU cluster defined by the startup program, and the image's startup defines only "all CPUs" and one cluster per CPU, so
+  "cores 0-1" and "cores 2-3" need these two clusters (`pidin syspage=cluster` on the VM shows them). `output/ifs.bin`, the disk and `/data`
+  are not touched; it is rebuilt automatically if the image is rebuilt.
+- `make vm-stop` stops it in both cases. After any start, `make deploy` again (the depth model lives in RAM).
+
+`RG_PIN=auto` (default): with at least 4 CPUs the stack pins itself - the safety path (supervisor, gear_svc, PLMS and cam_drv, rear_view,
+infotainment, screen_view with the Screen server and vncserv, dist_tx, can_vloop) to cores 0-1 and ai_dist / ai_depth (with every thread they
+create, including the OpenMP worker) to cores 2-3 (`docs/architecture.md` section 13). With 2 CPUs nothing is pinned (the configuration of
+all 2-core results). `RG_PIN=off` disables it. If the VM has 4 CPUs but was not started by `scripts/vm.sh` (no clusters), the supervisor stops
+with `ERROR CPU pinning: runmask 0x3 refused`; use `make vm-stop; make vm-start` or `RG_PIN=off`.
+
+`make c10` re-runs `make test`, bench, C4, C9 and C9c on the 4-vCPU pinned configuration into `results/c10/<test>/` (about 5 hours; an existing
+folder is never overwritten) and records which CPU every stack thread ran on (`rg_ctl cpus`); `make c10 T="c7 c8"` runs the optional ones.
+Analysis: `python3 host/analyze_c10.py results`.
 
 ## Clean-install test procedure
 Purpose: prove the repository works from a fresh checkout, not only in the author's working directory.
