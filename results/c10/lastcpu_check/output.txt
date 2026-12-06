@@ -1,0 +1,6 @@
+  0) cpumask:0000000000000003 name:21(rgsafe)
+  1) cpumask:000000000000000c name:28(rgai)
+CPU:X86_64 Release:8.0.0  FreeMem:776MB/1023MB BootTime:Dec 06 15:54:44 UTC 2026
+aux of main: 0x0
+external RUNNING samples 5092, on cpu 2/3: 0
+self samples 111413, on cpu 2/3: 134; SchedGetCpuNum on cpu 2/3: 0; external samples 37932, on cpu 2/3: 15

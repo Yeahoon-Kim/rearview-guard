@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create the QNX 8.0 x86_64 QEMU VM with mkqnximage (from the SDP). No graphics, 2 CPUs, 1 GB RAM, your ssh key for root.
+# Create the QNX 8.0 x86_64 QEMU VM with mkqnximage (from the SDP). No graphics, 2 CPUs (scripts/vm.sh start can run it with RG_VCPUS=4 without rebuilding), 1 GB RAM, your ssh key for root.
 # Result: $RG_VM_DIR (default ~/qnxvm). Then: make vm-start
 set -euo pipefail
 source "$(dirname "$0")/env.sh"

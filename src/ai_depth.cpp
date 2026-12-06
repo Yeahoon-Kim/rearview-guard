@@ -153,7 +153,9 @@ static void register_threads(void) {
         int i = omp_get_thread_num(), pol = 0, pr = 0; struct sched_param g;
         pthread_getschedparam(pthread_self(), &pol, &g);
         if (i < DEPTH_MAXTHR) { S->thr_inh_pol[i] = pol; S->thr_inh_prio[i] = g.sched_priority; }
-        logf_("thread %d tid %d inherited policy=%d prio=%d (SCHED_SPORADIC=%d)\n", i, (int)pthread_self(), pol, g.sched_priority, SCHED_SPORADIC);
+        unsigned rm = 0, im = 0; rg_runmask(0, 0, &rm, &im);   /* read only: C10 CPU pinning inherited from the supervisor */
+        logf_("thread %d tid %d inherited policy=%d prio=%d (SCHED_SPORADIC=%d) runmask=0x%x inherit_mask=0x%x\n", i, (int)pthread_self(), pol, g.sched_priority,
+              SCHED_SPORADIC, rm, im);
         set_sporadic(DEPTH_PRIO, &pol, &pr);
         if (i < DEPTH_MAXTHR) { S->thr_tid[i] = (int)pthread_self(); S->thr_pol[i] = pol; S->thr_prio[i] = pr; }
     }

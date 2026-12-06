@@ -138,7 +138,8 @@ static int run_c7(const char *var, int n) {
         int rs0 = C->restarts_cam; pid_t view0 = C->pid_view; C->t_hog_start = 0;
         int64_t d = 200000000LL + jit(2800000000LL);
         pid_t h = fork();
-        if (h == 0) { execl(BASE "hog", "hog", var, "3000", (char *)NULL); _exit(127); }
+        if (h == 0) { if (rg_pin_on()) rg_runmask(RG_SAFE_MASK, RG_SAFE_MASK, NULL, NULL);   /* C10: the infotainment load stays on the safety cores */
+                      execl(BASE "hog", "hog", var, "3000", (char *)NULL); _exit(127); }
         int64_t K = now_ns();
         printf("K %d %s x %lld healthy=%d\n", ep, var, (long long)K, healthy);
         int64_t tR = 0, tD = 0, t_exit = 0; int st = -1, hkill = 0, reaped = 0;
@@ -319,6 +320,7 @@ static int run_c9c(const char *cond, int n) {
 }
 int main(int argc, char **argv) {
     if (getenv("RG_SUP") && !strcmp(getenv("RG_SUP"), "builtin")) sup_kind = "builtin";
+    printf("PIN ncpu=%d pin=%s safe_mask=0x%x ai_mask=0x%x\n", rg_ncpu(), rg_pin_on() ? "on" : "off", RG_SAFE_MASK, RG_AI_MASK);   /* C10 */
     if (argc >= 5 && !strcmp(argv[1], "c9c")) {   /* rg_test c9c <none|crash|spin|block|mem> <n> <seed>   (RG_AI=off RG_DEPTH=off for D0) */
         set_rr(60);
         const char *host = getenv("RG_HOST") ? getenv("RG_HOST") : DEFAULT_HOST_IP;

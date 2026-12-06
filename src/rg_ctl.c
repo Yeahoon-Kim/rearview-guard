@@ -10,13 +10,103 @@
  *                              (procfs DCMD_PROC_TIDSTATUS) at priority 60 with /proc/<pid>/ctl opened once, so the sampler is not delayed by
  *                              the threads it watches (pidin started per sample is: its exec needs lower-priority file-system servers);
  *                              prints per thread how often each (policy, priority) was seen. policy 4 = SCHED_SPORADIC, 2 = SCHED_RR.
+ *   rg_ctl cpus [seconds=10] [interval_ms=20]   which CPU every thread of the stack ran on (C10-3 pinning check, see cpus() below)
  *   rg_ctl canrx [seconds=3] [dev=/dev/can9/rx0]   print the CAN-format distance messages read back from the virtual CAN device */
 #include "rg.h"
 #include <devctl.h>
 #include <sys/can_dcmd.h>
 #include <sys/procfs.h>
+#include <dirent.h>
+#include <sys/states.h>
+/* rg_ctl cpus: which CPU each thread of the stack ran on (test C10-3). Every interval_ms, at priority 60, read every thread's last_cpu from the
+ * kernel (procfs DCMD_PROC_TIDSTATUS) for every process whose program name is in AI_N (group "ai") or SAFE_N (group "safety"); /proc is
+ * re-scanned every 200 ms so restarted processes are followed. Stops after <seconds> or on SIGTERM / SIGINT and then prints:
+ *   CPUS ncpu= samples= interval_ms= seconds= safe_mask= ai_mask=
+ *   CPURUN <group> threads_seen= samples= cpu0= cpu1= ... outside=   samples where the thread was RUNNING (executing at that instant), by CPU;
+ *                                 outside = on a CPU outside the group's mask. This is the execution sample used for C10-3.
+ *   CPUGRP <group> ...            the same over every sample whatever the thread state (informative). For a thread that is not running, the
+ *                                 kernel's last_cpu can name a CPU the thread did not execute on: a test program pinned to cores 0-1 that asked
+ *                                 the kernel for its CPU (SchedGetCpuNum) right before and after reading its own last_cpu never saw core 2-3,
+ *                                 while last_cpu said core 2-3 about once per thousand reads (results/c10/lastcpu_check/).
+ *   CPUTHR <name> pid= tid= group= cpu0= ... run0= ...   per thread (all samples / running samples)
+ *   CPUVIOL ai_on_safety_cores= safety_on_ai_cores=  (running samples)   CPUVIOL_ALLSTATES ... (informative) */
+static const char *AI_N[] = {"ai_dist", "ai_depth", NULL};
+static const char *SAFE_N[] = {"supervisor", "gear_svc", "cam_drv", "rear_view", "rear_view_inline", "infotainment", "screen_view", "screen", "vncserv",
+                               "plms", "dist_tx", "can_vloop", "hog", NULL};
+static volatile sig_atomic_t stop_flag;
+static void on_stop(int s) { (void)s; stop_flag = 1; }
+static int in_list(const char *n, const char **l) { for (; *l; l++) if (!strcmp(n, *l)) return 1; return 0; }
+static int cpus(double secs, int iv) {
+    enum { MP = 64, MT = 512, MC = 8 };
+    struct { int pid, fd, grp; char name[24]; } P[MP]; int np = 0;
+    struct { int pid, tid, grp; char name[24]; unsigned c[MC], r[MC]; } T[MT]; int nt = 0;
+    unsigned G[2][MC], GR[2][MC]; memset(G, 0, sizeof(G)); memset(GR, 0, sizeof(GR)); int ncpu = rg_ncpu(), me = getpid(); long ns = 0;
+    if (iv < 1) iv = 1;
+    signal(SIGTERM, on_stop); signal(SIGINT, on_stop);
+    set_rr(60);
+    int64_t t0 = now_ns(), until = t0 + (int64_t)(secs * 1e9), next_scan = 0;
+    while (!stop_flag && now_ns() < until) {
+        if (now_ns() >= next_scan) {
+            next_scan = now_ns() + 200000000LL;
+            DIR *d = opendir("/proc"); struct dirent *e;
+            while (d && (e = readdir(d))) {
+                int pid = atoi(e->d_name); if (pid <= 1 || pid == me) continue;
+                int k; for (k = 0; k < np && P[k].pid != pid; k++) { }
+                if (k < np || np >= MP) continue;
+                char path[64], exe[256]; snprintf(path, sizeof(path), "/proc/%d/exefile", pid);
+                int f = open(path, O_RDONLY); if (f < 0) continue;
+                ssize_t n = read(f, exe, sizeof(exe) - 1); close(f); if (n <= 0) continue; exe[n] = 0;
+                while (n > 0 && (exe[n - 1] == '\n' || exe[n - 1] == 0)) exe[--n] = 0;
+                const char *bn = strrchr(exe, '/'); bn = bn ? bn + 1 : exe;
+                int grp = in_list(bn, AI_N) ? 1 : in_list(bn, SAFE_N) ? 0 : -1; if (grp < 0) continue;
+                snprintf(path, sizeof(path), "/proc/%d/ctl", pid); int fd = open(path, O_RDONLY);
+                if (fd < 0) { snprintf(path, sizeof(path), "/proc/%d/as", pid); fd = open(path, O_RDONLY); }
+                if (fd < 0) continue;
+                P[np].pid = pid; P[np].fd = fd; P[np].grp = grp; snprintf(P[np].name, sizeof(P[np].name), "%.23s", bn); np++;
+            }
+            if (d) closedir(d);
+        }
+        for (int k = 0; k < np; k++) {
+            int got = 0;
+            for (int tid = 1;;) {
+                procfs_status st; memset(&st, 0, sizeof(st)); st.tid = tid;
+                if (devctl(P[k].fd, DCMD_PROC_TIDSTATUS, &st, sizeof(st), NULL) != EOK) break;
+                if ((int)st.pid != P[k].pid && st.pid) break;
+                got = 1; int t = (int)st.tid, cpu = st.last_cpu < MC ? st.last_cpu : MC - 1, j;
+                for (j = 0; j < nt && !(T[j].pid == P[k].pid && T[j].tid == t); j++) { }
+                if (j == nt && nt < MT) { T[nt].pid = P[k].pid; T[nt].tid = t; T[nt].grp = P[k].grp; memcpy(T[nt].name, P[k].name, sizeof(T[nt].name)); memset(T[nt].c, 0, sizeof(T[nt].c)); memset(T[nt].r, 0, sizeof(T[nt].r)); nt++; }
+                int run = st.state == STATE_RUNNING;
+                if (j < MT) { T[j].c[cpu]++; if (run) T[j].r[cpu]++; }
+                G[P[k].grp][cpu]++; if (run) GR[P[k].grp][cpu]++;
+                tid = t + 1;
+            }
+            if (!got) { close(P[k].fd); P[k] = P[--np]; k--; }    /* process gone (or pid reused): re-found by the next scan */
+        }
+        ns++;
+        sleep_ns((int64_t)iv * 1000000LL);
+    }
+    unsigned mask[2] = {RG_SAFE_MASK, RG_AI_MASK}, out[2] = {0, 0}, outr[2] = {0, 0}; const char *gn[2] = {"safety", "ai"};
+    printf("CPUS ncpu=%d samples=%ld interval_ms=%d seconds=%.1f pin=%s safe_mask=0x%x ai_mask=0x%x\n", ncpu, ns, iv, (now_ns() - t0) / 1e9,
+           rg_pin_on() ? "on" : "off", RG_SAFE_MASK, RG_AI_MASK);
+    for (int g = 0; g < 2; g++) {
+        int th = 0; unsigned tot = 0, totr = 0; for (int j = 0; j < nt; j++) th += T[j].grp == g;
+        for (int c = 0; c < MC; c++) { tot += G[g][c]; totr += GR[g][c]; if (!(mask[g] >> c & 1)) { out[g] += G[g][c]; outr[g] += GR[g][c]; } }
+        printf("CPURUN %s threads_seen=%d samples=%u", gn[g], th, totr); for (int c = 0; c < ncpu && c < MC; c++) printf(" cpu%d=%u", c, GR[g][c]); printf(" outside=%u\n", outr[g]);
+        printf("CPUGRP %s threads_seen=%d samples=%u", gn[g], th, tot); for (int c = 0; c < ncpu && c < MC; c++) printf(" cpu%d=%u", c, G[g][c]); printf(" outside=%u\n", out[g]);
+    }
+    for (int j = 0; j < nt; j++) {
+        printf("CPUTHR %s pid=%d tid=%d group=%s", T[j].name, T[j].pid, T[j].tid, gn[T[j].grp]);
+        for (int c = 0; c < ncpu && c < MC; c++) printf(" cpu%d=%u", c, T[j].c[c]);
+        for (int c = 0; c < ncpu && c < MC; c++) printf(" run%d=%u", c, T[j].r[c]);
+        printf("\n");
+    }
+    printf("CPUVIOL ai_on_safety_cores=%u safety_on_ai_cores=%u\n", outr[1], outr[0]);
+    printf("CPUVIOL_ALLSTATES ai_on_safety_cores=%u safety_on_ai_cores=%u\n", out[1], out[0]);
+    return 0;
+}
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "usage: rg_ctl gear R|D | info stop|cont|hang|crash | cam crash|spin|block|freeze|black|corrupt|clear | latch on|off | status | stop | ai|depth crash|spin|block|mem | threads depth|ai|<pid> [n] [ms] | canrx [s]\n"); return 2; }
+    if (argc < 2) { fprintf(stderr, "usage: rg_ctl gear R|D | info stop|cont|hang|crash | cam crash|spin|block|freeze|black|corrupt|clear | latch on|off | status | stop | ai|depth crash|spin|block|mem | threads depth|ai|<pid> [n] [ms] | cpus [s] [ms] | canrx [s]\n"); return 2; }
+    if (!strcmp(argv[1], "cpus")) return cpus(argc > 2 ? atof(argv[2]) : 10.0, argc > 3 ? atoi(argv[3]) : 20);   /* needs no running stack */
     ctl_t *c = map_ctl(0); const char *a = argv[1], *b = argc > 2 ? argv[2] : ""; int r_ = 0; (void)r_;
     if (!strcmp(a, "gear")) { static uint32_t id; id = (uint32_t)(now_ns() / 1000000) | 1; gear_send(b[0] == 'R', b[0] == 'R' ? id : c->gear_id); }
     else if (!strcmp(a, "info")) {

@@ -13,13 +13,21 @@ RG_AI ?= auto
 #   into the VM's RAM file system; gone after a VM reboot until the next deploy). RG_DEPTH=on: required. RG_DEPTH=off: never.
 #   `make c9c` sets it per condition itself.
 RG_DEPTH ?= auto
+# RG_VCPUS: virtual CPUs of the VM for `make vm-start` (default from scripts/env.sh). If it differs from the value the VM image was built with,
+#   scripts/vm.sh starts the same QEMU command with only -smp changed (no image rebuild, /data kept). See docs/install.md.
+# RG_PIN=auto (default): with >= 4 CPUs the safety path is pinned to cores 0-1 and ai_dist / ai_depth to cores 2-3 (src/rg.h); off: no pinning.
+RG_PIN ?= auto
+export RG_PIN
+ifdef RG_VCPUS
+export RG_VCPUS
+endif
 export RG_AI
 export RG_DEPTH
 export RG_SCREEN
 export RG_SUP
-.PHONY: help build vm-start vm-stop deploy demo test bench c4 c7 c8 c9 c9b c9c clean setup-host setup-vm
+.PHONY: help build vm-start vm-stop deploy demo test bench c4 c7 c8 c9 c9b c9c c10 clean setup-host setup-vm
 help:
-	@echo "make setup-host | setup-vm | vm-start | build | deploy | demo | test | bench | c4 | c7 | c8 | c9 | c9b | c9c | vm-stop | clean   [RG_SUP=plms|builtin, now: $(RG_SUP); RG_SCREEN=auto|on|off, now: $(RG_SCREEN); RG_AI=auto|on|off, now: $(RG_AI); RG_DEPTH=auto|on|off, now: $(RG_DEPTH)]"
+	@echo "make setup-host | setup-vm | vm-start | build | deploy | demo | test | bench | c4 | c7 | c8 | c9 | c9b | c9c | c10 | vm-stop | clean   [RG_SUP=plms|builtin, now: $(RG_SUP); RG_SCREEN=auto|on|off, now: $(RG_SCREEN); RG_AI=auto|on|off, now: $(RG_AI); RG_DEPTH=auto|on|off, now: $(RG_DEPTH)]"
 setup-host:   ; bash scripts/setup_host.sh
 setup-vm:     ; bash scripts/setup_vm.sh
 vm-start:     ; bash scripts/vm.sh start
@@ -37,4 +45,6 @@ c9:           ; bash scripts/c9.sh $(or $(N),30) $(or $(REPS),3)
 c9b:          ; bash scripts/c9b.sh $(or $(N),30) $(or $(REPS),1)
 # C9c: depth distance (ai_depth) next to ai_dist; D0 both off, D1 both on, depth faults D-crash/D-spin/D-block/D-mem. About 2 h.
 c9c:          ; bash scripts/c9c.sh $(or $(N),30) $(or $(REPS),3)
+# C10: 4 vCPUs with core pinning; re-runs test, bench, c4, c9, c9c into results/c10/ (never overwrites). About 5 h. `make c10 T="c7 c8"` for others.
+c10:          ; bash scripts/c10.sh $(T)
 clean:        ; rm -rf build results/smoke

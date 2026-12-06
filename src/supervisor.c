@@ -17,13 +17,16 @@
  *   `make deploy`, instance /dev/rg_plms, config rg_plms.cfg, repair=RESTART). The supervisor then only probes, decides "stalled"
  *   (same 100 ms / 300 ms rule) and kills a stalled cam_drv; it never starts cam_drv itself. The latch test hook is then enforced
  *   by cam_drv itself (a restarted cam_drv waits before registering /dev/rg_cam0 while the latch is set).
- *   "builtin" = the supervisor restarts cam_drv itself (waitpid); this is how the bench, C4 and C7 tables were measured. */
+ *   "builtin" = the supervisor restarts cam_drv itself (waitpid); this is how the bench, C4 and C7 tables were measured.
+ * CPU pinning (test C10, RG_PIN=auto|off, see rg.h): with >= 4 CPUs the supervisor first pins itself (runmask and inherit mask) to cores 0-1,
+ * so every process it starts (and PLMS / screen_view start) inherits them; ai_dist and ai_depth are pinned to cores 2-3 before exec. */
 #include "rg.h"
 #include <sys/resource.h>
 static ctl_t *C;
 static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
 static const char *mode = "iso";
 static int plms;
+static int pin;                             /* C10 CPU pinning active (RG_PIN, >= 4 CPUs, see rg.h) */
 
 static pid_t spawn(const char *name, const char *a1, const char *a2) {
     pid_t p = fork();
@@ -125,6 +128,7 @@ static void start_ai(void) {
         sp.sched_ss_repl_period.tv_sec = Tn / 1000000000LL; sp.sched_ss_repl_period.tv_nsec = Tn % 1000000000LL;
         sp.sched_ss_init_budget.tv_sec = bn / 1000000000LL; sp.sched_ss_init_budget.tv_nsec = bn % 1000000000LL;
         sched_setscheduler(0, SCHED_SPORADIC, &sp);
+        if (pin) rg_runmask(RG_AI_MASK, RG_AI_MASK, NULL, NULL);   /* C10: AI cores; inherited by every thread it creates */
         execl(BASE "ai_dist", "ai_dist", (char *)NULL); _exit(127);
     }
     C->pid_ai = p; t_ai_spawn = now_ns();
@@ -167,6 +171,7 @@ static void start_depth(void) {
         sp.sched_ss_repl_period.tv_sec = Tn / 1000000000LL; sp.sched_ss_repl_period.tv_nsec = Tn % 1000000000LL;
         sp.sched_ss_init_budget.tv_sec = bn / 1000000000LL; sp.sched_ss_init_budget.tv_nsec = bn % 1000000000LL;
         sched_setscheduler(0, SCHED_SPORADIC, &sp);
+        if (pin) rg_runmask(RG_AI_MASK, RG_AI_MASK, NULL, NULL);   /* C10: AI cores; inherited by the OpenMP workers */
         execl(BASE "ai_depth", "ai_depth", (char *)NULL); _exit(127);
     }
     C->pid_depth = p; t_depth_spawn = now_ns();
@@ -248,6 +253,11 @@ static void *probe(void *a) {
 int main(int argc, char **argv) {
     if (argc > 1) mode = argv[1];
     set_rr(50);
+    pin = rg_pin_on();                                     /* before anything is started: every child inherits the safety cores */
+    if (pin && rg_runmask(RG_SAFE_MASK, RG_SAFE_MASK, NULL, NULL) < 0) { 
+        fprintf(stderr, "supervisor: ERROR CPU pinning: runmask 0x%x refused (%s). QNX accepts only CPU clusters defined at boot: start the VM with "
+                        "`RG_VCPUS=4 make vm-start` (boot image with clusters 0x3 / 0xc), or set RG_PIN=off\n", RG_SAFE_MASK, strerror(errno));
+        exit(3); }
     C = map_ctl(1); memset((void *)C, 0, sizeof(*C));
     C->mono = !strcmp(mode, "mono"); C->info_init_ms = argc > 2 ? atoi(argv[2]) : 0;
     snprintf(C->host_ip, sizeof(C->host_ip), "%s", argc > 3 ? argv[3] : DEFAULT_HOST_IP);
@@ -278,6 +288,10 @@ int main(int argc, char **argv) {
     if (C->ai_mode == 2) host_event(C, "supervisor: CONTROL CONFIGURATION RG_AI=inline: AI inside rear_view (rear_view_inline, no separate process, no budget)");
     else if (C->ai_mode) host_event(C, "supervisor: AI distance on (ai_dist priority 11 SCHED_SPORADIC + RLIMIT_AS, dist_tx priority 12)");
     if (C->depth_mode) host_event(C, "supervisor: depth distance on (ai_depth priority 11 SCHED_SPORADIC on every compute thread + RLIMIT_AS)");
+    { char e[200];
+      if (pin) snprintf(e, sizeof(e), "supervisor: CPU pinning on (%d CPUs): safety path cores 0-1 (mask 0x%x), ai_dist / ai_depth cores 2-3 (mask 0x%x)", rg_ncpu(), RG_SAFE_MASK, RG_AI_MASK);
+      else snprintf(e, sizeof(e), "supervisor: CPU pinning off (%d CPUs, RG_PIN=%s)", rg_ncpu(), getenv("RG_PIN") ? getenv("RG_PIN") : "auto");
+      host_event(C, e); fprintf(stderr, "%s\n", e); }
     host_event(C, plms ? "supervisor: cam_drv restarts by QNX PLMS (supervisor detects stalls and kills)" : "supervisor: cam_drv restarts by the supervisor itself (RG_SUP=builtin)");
     for (;;) {
         int st; pid_t p = waitpid(-1, &st, 0);

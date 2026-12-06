@@ -24,6 +24,8 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/neutrino.h>
+#include <sys/syspage.h>
 
 #define BASE "/data/home/root/rg/"       /* where `make deploy` puts the binaries on the target */
 #define CAM_DEV "/dev/rg_cam0"            /* camera driver resource manager path */
@@ -268,5 +270,21 @@ static inline void host_event(ctl_t *c, const char *text) {   /* text event for 
     h->magic = PMAGIC; h->kind = K_EVENT; h->t_send = now_ns();
     size_t n = strnlen(text, 199); memcpy(buf + sizeof(*h), text, n);
     host_send(c, s, buf, sizeof(*h) + n);
+}
+/* CPU pinning (test C10). With RG_PIN=auto (default) and at least 4 CPUs, the supervisor pins itself and therefore everything it starts
+ * (inherit mask: gear_svc, PLMS -> cam_drv, rear_view, infotainment, screen_view -> Screen / vncserv, dist_tx, can_vloop) to the safety
+ * cores RG_SAFE_MASK, and ai_dist / ai_depth (with every thread they create, e.g. the OpenMP workers) to the AI cores RG_AI_MASK.
+ * RG_PIN=off, or fewer than 4 CPUs (the 2-vCPU configuration): no pinning, as before. */
+#define RG_SAFE_MASK 0x3u                 /* cores 0-1 */
+#define RG_AI_MASK 0xCu                   /* cores 2-3 */
+static inline int rg_ncpu(void) { return _syspage_ptr->num_cpu; }
+static inline int rg_pin_on(void) { const char *e = getenv("RG_PIN"); return !(e && !strcmp(e, "off")) && rg_ncpu() >= 4; }
+/* Set the calling thread's runmask and inherit mask (0 = leave unchanged); returns 0 or -1. *run_old / *inh_old get the previous values. */
+static inline int rg_runmask(unsigned run, unsigned inh, unsigned *run_old, unsigned *inh_old) {
+    struct { int size; unsigned run, inh; } r = {1, run, inh};   /* struct _thread_runmask with RMSK_SIZE = 1 (<= 32 CPUs) */
+    int e = ThreadCtl(_NTO_TCTL_RUNMASK_GET_AND_SET_INHERIT, &r);
+    if (run_old) *run_old = r.run;
+    if (inh_old) *inh_old = r.inh;
+    return e == -1 ? -1 : 0;
 }
 #endif
