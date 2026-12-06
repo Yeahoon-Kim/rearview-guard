@@ -7,6 +7,7 @@
 # The published measurement is copied to results/c9/ by hand (this script never writes into a committed results folder).
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
+export RG_DEPTH=off   # C9 is the configuration without the depth model (C9c adds it)
 N=${1:-30}; REPS=${2:-3}; OUT=${3:-$RG_DIR/results/run/c9}; rm -rf "$OUT"; mkdir -p "$OUT"
 PHOTO=$RG_REMOTE/ai/photo.raw
 if vm_ssh "test -f $PHOTO"; then export RG_CAM="raw:$PHOTO"; else export RG_CAM=default; echo "NOTE: $PHOTO missing, using the synthetic camera frame"; fi

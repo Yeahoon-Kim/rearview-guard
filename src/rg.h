@@ -1,7 +1,8 @@
 /* rg.h - shared definitions for Rearview Guard (QNX 8.0, x86_64 or aarch64).
  * Process map and priorities (SCHED_RR):
  *   supervisor 50 | gear_svc 48 | cam_drv 45 | rear_view 40 | screen_view 12 (optional QNX Screen output) | dist_tx 12 and ai_dist 11 SCHED_SPORADIC
- *   (optional AI distance, RG_AI) | infotainment 10 | rg_test 60 (test harness only)
+ *   (optional AI distance, RG_AI) | ai_depth 11 SCHED_SPORADIC on every compute thread (optional depth distance, RG_DEPTH) | infotainment 10
+ *   | rg_test 60 (test harness only)
  * Time base: CLOCK_MONOTONIC of the QNX guest, everywhere. */
 #ifndef RG_H
 #define RG_H
@@ -85,6 +86,10 @@ typedef struct {
     volatile int32_t pid_ai, restarts_ai, pid_tx, restarts_tx, ai_mode;   /* ai_mode: 0 off, 1 on */
     volatile int32_t ai_fault, ai_fault_seq;  /* C9 test hook: rg_test sets ai_fault ('c' crash,'s' spin,'b' block,'m' mem) then bumps ai_fault_seq */
     volatile int64_t t_ai_kill;               /* supervisor watchdog: last time it killed a silent ai_dist */
+    /* optional depth distance (RG_DEPTH): ai_depth, see below. ai_depth maps this block READ-ONLY. */
+    volatile int32_t pid_depth, restarts_depth, depth_mode;   /* depth_mode: 0 off, 1 on */
+    volatile int32_t depth_fault, depth_fault_seq;             /* C9c test hook, same scheme as ai_fault / ai_fault_seq */
+    volatile int64_t t_depth_kill;            /* supervisor watchdog: last time it killed a silent ai_depth */
 } ctl_t;
 
 /* Display mailbox for the optional QNX Screen output (screen_view). rear_view copies what it has ALREADY sent on the display path
@@ -133,19 +138,85 @@ typedef struct {                          /* AI_SHM, written by ai_dist only */
     volatile uint32_t n_results, mem_mb, fault, spin_prio; /* results published; MB held by the A-mem fault; fault being executed; priority the A-spin fault obtained */
     ai_ovl_t r;                           /* latest result */
 } ai_shm_t;
-/* 8-byte CAN-format distance message (dist_tx, CAN id 0x3A0, 10 Hz):
- *   b0 = state (bits 0-1: 0 inactive/not in R, 1 NO DISTANCE, 2 clear, 3 obstacle) | rolling counter << 4
- *   b1 = COCO class (0xFF none)   b2-3 = distance cm, little endian (0xFFFF = none)   b4-5 = camera frame number, low 16 bits
+/* 8-byte CAN-format distance message (dist_tx, CAN id 0x3A0, 10 Hz). Since the depth option (C9c) it carries the NEAREST obstacle of the
+ * two AI sources (rg_nearest() below). Compatibility: bits 2-3 of b0 were always 0 before and are new; b1 >= 0xF0 is new. With RG_DEPTH=off
+ * only bit 3 (person/animal) can differ from the earlier format. A decoder that reads bits 0-1 of b0 and treats b1 >= 80 as "other" keeps working:
+ *   b0 = state (bits 0-1: 0 inactive/not in R, 1 NO DISTANCE, 2 clear, 3 obstacle) | bit 2: source is the depth model | bit 3: a person or
+ *        animal is detected (fresh) | rolling counter << 4
+ *   b1 = COCO class 0..79 (detection) or 0xF0 OBSTACLE / 0xF1 WALL (depth) (0xFF none)   b2-3 = distance cm, little endian (0xFFFF = none)   b4-5 = camera frame number, low 16 bits
  *   b6 = age of the frame the distance is about, in 4 ms units (255 = >= 1020 ms)   b7 = 0xFF ^ (b0 + ... + b6) */
 #define CAN_ID_DIST 0x3A0
 #define K_CAN 5                           /* packet kind: copy of a CAN-format message (header + 8 bytes) for the host recorder */
 #define PORT_CAN 7837                     /* UDP fallback "bus": dist_tx -> 127.0.0.1 (and the host recorder via PORT_HOST) */
 
+/* ---- Optional depth distance (RG_DEPTH=auto|on|off; test C9c) ----
+ * ai_depth (priority 11, SCHED_SPORADIC budget applied to EVERY compute thread - the main thread and each OpenMP worker - RLIMIT_AS, lower
+ * than every safety-path process) reads the same frame copy as ai_dist (DISP_SHM; rear_view never waits), runs Depth Anything V2 Small
+ * (ncnn fp32, input 350x196, 2 threads), converts the relative depth to metres with a floor-band fit (uncalibrated placeholder camera) and
+ * publishes the nearest obstacle in the lower picture region (bumper rows masked) in DEPTH_SHM. rear_view checks it like the AI result
+ * (frame number AND capture time from its own record) with its own age limit DEPTH_STALE_NS, and attaches it as a second overlay record
+ * (ai_ovl_t, magic DEPTHMAGIC, cls DCLS_OBST / DCLS_WALL). Each consumer combines the two records with rg_nearest() (below), re-checking
+ * each source's age at that moment: a stale source is dropped independently of the other. */
+#define DEPTH_SHM "/rg_depth"
+#define DEPTHMAGIC 0x44455031u
+#define DEPTH_STALE_NS 800000000LL        /* pre-registered (C9c-3): a depth result about a frame older than 800 ms is never shown as a distance */
+#define DEPTH_PRIO 11                     /* SCHED_SPORADIC high priority of every ai_depth compute thread (<= 12) */
+#define DEPTH_LOW_PRIO 5
+#define DEPTH_BUDGET_MS 40                /* per thread, per period (env RG_DEPTH_BUDGET_MS / RG_DEPTH_PERIOD_MS) */
+#define DEPTH_PERIOD_MS 100
+#define DEPTH_MEM_MB 320                  /* RLIMIT_AS of ai_depth (env RG_DEPTH_MEM_MB): steady address space about 210 MB, peak RSS measured 242 MB (stage 2) */
+#define DEPTH_THREADS 2                   /* env RG_DEPTH_THREADS */
+#define DEPTH_MAXTHR 8
+#define DEPTH_DIR "/dev/shmem"            /* model location on the target (RAM file system, see docs/architecture.md section 12) */
+#define DEPTH_MODEL "rg_depth_196x350"    /* <DEPTH_DIR>/<DEPTH_MODEL>.param / .bin, copied by `make deploy` (scripts/depth_put.sh) */
+#define DCLS_OBST 0xF0                    /* depth overlay "class": something nearer than the floor would be */
+#define DCLS_WALL 0xF1                    /* ... spanning at least half of the searched width */
+typedef struct {                          /* DEPTH_SHM, written by ai_depth only */
+    volatile uint32_t gen, magic;         /* seqlock: gen odd while writing */
+    volatile int64_t t_beat, t_start, t_ready, t_fault;
+    volatile uint32_t n_results, mem_mb, fault, spin_prio;  /* spin_prio: LOWEST priority any compute thread obtained in the D-spin fault */
+    volatile uint32_t nthr, pad;
+    volatile int32_t thr_tid[DEPTH_MAXTHR], thr_pol[DEPTH_MAXTHR], thr_prio[DEPTH_MAXTHR];   /* compute threads as registered (after warm-up) */
+    volatile int32_t thr_inh_pol[DEPTH_MAXTHR], thr_inh_prio[DEPTH_MAXTHR];                  /* what each thread had BEFORE ai_depth set it (inheritance) */
+    volatile int32_t spin_tid[DEPTH_MAXTHR], spin_pol[DEPTH_MAXTHR], spin_prio_t[DEPTH_MAXTHR]; /* D-spin: each thread after raising itself */
+    volatile float fit_s, fit_t, fit_r;   /* last floor-band fit (model units), r = correlation */
+    volatile uint32_t fit_ok, n_fit_fail;
+    ai_ovl_t r;                           /* latest result (magic DEPTHMAGIC) */
+} depth_shm_t;
+/* Nearest obstacle from the two overlay records, each re-checked at `now` against its own age limit. */
+typedef struct { uint32_t state, src, cls, dist_cm, seq, vru, det, dep; int64_t t_cap, t_det, t_dep; int16_t x1, y1, x2, y2; } near_t;
+#define SRC_DET 0
+#define SRC_DEPTH 1
+static inline int rg_vru(uint32_t cls) { return cls == 0 || (cls >= 14 && cls <= 23); }   /* COCO person, bird .. giraffe */
+static inline uint32_t rg_src_state(const ai_ovl_t *o, uint32_t magic, int64_t lim, int64_t now) {
+    if (!o || o->magic != magic || o->state == AI_OFF) return AI_OFF;
+    if ((o->state == AI_CLEAR || o->state == AI_OBST) && o->ai_t_cap && now >= o->ai_t_cap && now - o->ai_t_cap <= lim) return o->state;
+    return AI_NODIST;
+}
+static inline void rg_nearest(const ai_ovl_t *det, const ai_ovl_t *dep, int64_t now, near_t *n) {
+    memset(n, 0, sizeof(*n)); n->cls = 0xFF;
+    n->det = rg_src_state(det, AIMAGIC, AI_STALE_NS, now); n->dep = rg_src_state(dep, DEPTHMAGIC, DEPTH_STALE_NS, now);
+    if (n->det >= AI_CLEAR) n->t_det = det->ai_t_cap;
+    if (n->dep >= AI_CLEAR) n->t_dep = dep->ai_t_cap;
+    const ai_ovl_t *b = NULL;
+    if (n->det == AI_OBST) { b = det; n->src = SRC_DET; }
+    if (n->dep == AI_OBST && (!b || dep->dist_cm < b->dist_cm)) { b = dep; n->src = SRC_DEPTH; }
+    n->vru = n->det == AI_OBST && rg_vru(det->cls);
+    if (b) { n->state = AI_OBST; n->cls = b->cls; n->dist_cm = b->dist_cm; n->seq = b->ai_seq; n->t_cap = b->ai_t_cap; n->x1 = b->x1; n->y1 = b->y1; n->x2 = b->x2; n->y2 = b->y2; return; }
+    if (n->det == AI_OFF && n->dep == AI_OFF) { n->state = AI_OFF; return; }
+    if ((n->det == AI_OFF || n->det == AI_CLEAR) && (n->dep == AI_OFF || n->dep == AI_CLEAR)) {   /* every configured source fresh and clear */
+        n->state = AI_CLEAR; n->src = n->dep == AI_CLEAR ? SRC_DEPTH : SRC_DET;
+        const ai_ovl_t *o = n->dep == AI_CLEAR && (n->det != AI_CLEAR || dep->ai_t_cap < det->ai_t_cap) ? dep : det;   /* the older one */
+        n->seq = o->ai_seq; n->t_cap = o->ai_t_cap; return;
+    }
+    n->state = AI_NODIST;
+}
 typedef struct {
     volatile uint32_t gen, kind, rid, seq, reason, pad;
     volatile int64_t t_cap, t_send;       /* frame capture time; time rear_view sent the frame / warning */
     uint8_t pix[FRAME_BYTES];
     ai_ovl_t ai;                          /* AI overlay decided by rear_view for this frame (state AI_OFF if none) */
+    ai_ovl_t dep;                         /* depth overlay decided by rear_view for this frame (magic DEPTHMAGIC; state AI_OFF if none) */
 } disp_t;
 static inline uint8_t can_csum(const uint8_t *b) { uint8_t s = 0; for (int i = 0; i < 7; i++) s += b[i]; return 0xFF ^ s; }
 static inline int64_t now_ns(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec; }

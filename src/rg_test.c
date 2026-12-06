@@ -5,6 +5,7 @@
  *   rg_test c8    <crash|spin|block|none> <n> <seed>  (driver faults, see run_c8)
  *   rg_test c9    <none|crash|spin|block|mem> <n> <seed>  (AI distance coexistence, see run_c9; RG_AI=off for the N0 baseline)
  *                 (RG_AI=inline: control test C9b, the AI inside rear_view; a reset between phases then kills rear_view_inline)
+ *   rg_test c9c   <none|crash|spin|block|mem> <n> <seed>  (depth distance coexistence, see run_c9c; RG_AI=off RG_DEPTH=off for D0)
  * Environment RG_SUP: plms (default) = QNX PLMS restarts cam_drv; builtin = the supervisor restarts it itself. Printed in CFG as sup=.
  * Output (stdout, times in ns of CLOCK_MONOTONIC of this VM):
  *   CFG ...
@@ -29,7 +30,7 @@ static void start_stack(const char *mode, int init_ms, const char *host) {
         ctl_t *c = NULL; int fd = shm_open(SHM_NAME, O_RDWR, 0666); if (fd >= 0) { c = mmap(NULL, sizeof(ctl_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd); if (c == MAP_FAILED) c = NULL; }
         if (c) { C = c; if (C->cam_gen && C->info_ready && C->pid_sup == p) { up = 1; break; } } sleep_ns(10000000); }
     if (!up) { fprintf(stderr, "rg_test: stack did not start within 10 s (camera driver or infotainment not up)\n"); printf("ERROR stack did not start\n"); fflush(stdout); kill(p, SIGKILL);
-        int r = system("slay -9 -f plms gear_svc cam_drv rear_view infotainment screen_view ai_dist dist_tx can_vloop rear_view_inline >/dev/null 2>&1"); (void)r; exit(1); }   /* they hold our stdout (ssh) */
+        int r = system("slay -9 -f plms gear_svc cam_drv rear_view infotainment screen_view ai_dist ai_depth dist_tx can_vloop rear_view_inline >/dev/null 2>&1"); (void)r; exit(1); }   /* they hold our stdout (ssh) */
 }
 /* Evidence of who (re)started cam_drv: name of the parent process of the running cam_drv, from /proc/<pid>/exefile. */
 static const char *cam_parent(void) {
@@ -50,10 +51,10 @@ static void print_par(const char *when) {
 static void teardown(void) {
     print_par("end");
     if (C->sup_plms) { int r = system("slay -9 -f plms >/dev/null 2>&1"); (void)r; }   /* stop PLMS first, or it restarts cam_drv */
-    if (C->ai_mode) { int r = system("slay -9 -f can_vloop >/dev/null 2>&1"); (void)r; }
+    if (C->ai_mode || C->depth_mode) { int r = system("slay -9 -f can_vloop >/dev/null 2>&1"); (void)r; }
     C->quit = 1; kill(C->pid_sup, SIGKILL);
-    int ps[8] = {C->pid_gear, C->pid_cam, C->pid_view, C->pid_info, C->pid_cam_self, C->pid_scr, C->pid_ai, C->pid_tx};
-    for (int i = 0; i < 8; i++) if (ps[i] > 0) kill(ps[i], SIGKILL);
+    int ps[9] = {C->pid_gear, C->pid_cam, C->pid_view, C->pid_info, C->pid_cam_self, C->pid_scr, C->pid_ai, C->pid_tx, C->pid_depth};
+    for (int i = 0; i < 9; i++) if (ps[i] > 0) kill(ps[i], SIGKILL);
     sleep_ns(300000000LL); while (waitpid(-1, NULL, WNOHANG) > 0) { }
 }
 static int wait_cam_healthy(int64_t since) {   /* a probe after `since` succeeded and frames are progressing */
@@ -248,8 +249,95 @@ static int run_c9(const char *cond, int n) {
     }
     return 0;
 }
+/* C9c: depth distance coexistence (docs/concept.md C9c). Same two phases as C9, but the fault goes to ai_depth (depth_fault_seq):
+ *   P1 (C9c-3): R, 1.2 s later the depth fault K1, R held 1.2 s more, D.   P2 (T_img): healthy depth again, fault K2, R at K2 + U(0.2, 3.0 s),
+ *   held 2.5 s, observed to R + 3.0 s. Between phases / episodes a faulty ai_depth is killed and the harness waits until the new one has loaded
+ *   the model. ai_dist (RG_AI) runs alongside untouched. EP lines add the depth fields; the D-spin priorities of every compute thread are
+ *   printed (spin_thr=tid:policy:prio,...). */
+static const depth_shm_t *DP;
+static const depth_shm_t *dp_map(void) {
+    if (!DP) { int fd = shm_open(DEPTH_SHM, O_RDONLY, 0); if (fd >= 0) { void *p = mmap(NULL, sizeof(depth_shm_t), PROT_READ, MAP_SHARED, fd, 0); close(fd); if (p != MAP_FAILED) DP = p; } }
+    return DP;
+}
+static int dp_ready(int64_t since, int64_t tmo) {
+    int64_t until = now_ns() + tmo;
+    while (now_ns() < until) {
+        const depth_shm_t *a = dp_map();
+        if (a && C->pid_depth > 0 && a->t_start > since && a->t_ready > since && now_ns() - a->t_beat < 300000000LL && !a->fault) return 1;
+        sleep_ns(5000000LL);
+    }
+    return 0;
+}
+static int dp_reset(void) { int64_t t = now_ns(); if (C->pid_depth > 0) kill(C->pid_depth, SIGKILL); return dp_ready(t, 15000000000LL); }
+static void dp_inject(char f) { C->depth_fault = f; __sync_synchronize(); C->depth_fault_seq++; }
+static void dp_threads(char *b, size_t n, int spin) {   /* tid:policy:prio per compute thread */
+    b[0] = 0; if (!DP) return;
+    for (uint32_t i = 0; i < DP->nthr && i < DEPTH_MAXTHR; i++) {
+        size_t l = strlen(b);
+        if (spin) snprintf(b + l, n - l, "%s%d:%d:%d", i ? "," : "", DP->spin_tid[i], DP->spin_pol[i], DP->spin_prio_t[i]);
+        else snprintf(b + l, n - l, "%s%d:%d:%d(inh %d:%d)", i ? "," : "", DP->thr_tid[i], DP->thr_pol[i], DP->thr_prio[i], DP->thr_inh_pol[i], DP->thr_inh_prio[i]);
+    }
+}
+static int run_c9c(const char *cond, int n) {
+    char k = !strcmp(cond, "crash") ? 'c' : !strcmp(cond, "spin") ? 's' : !strcmp(cond, "block") ? 'b' : !strcmp(cond, "mem") ? 'm' : 0;
+    int dm = C->depth_mode, am = C->ai_mode; char tb[400];
+    if (dm) { int r = dp_ready(0, 20000000000LL); dp_threads(tb, sizeof(tb), 0); printf("DEPTHREADY %d t_ready=%lld threads=%s sporadic=%d\n", r, DP ? (long long)DP->t_ready : -1LL, tb, SCHED_SPORADIC); }
+    if (am) { int r = ai_ready(0, 15000000000LL); printf("AIREADY %d\n", r); }
+    fflush(stdout);
+    for (int ep = 1; ep <= n; ep++) {
+        int healthy = wait_cam_healthy(0), dok = dm ? (k ? dp_reset() : dp_ready(0, 8000000000LL)) : 0;
+        int rs_d0 = C->restarts_depth, rs_view0 = C->restarts_view, rs_ai0 = C->restarts_ai; pid_t view0 = C->pid_view;
+        sleep_ns(500000000LL);
+        send_R(cond, "P1", ep); sleep_ns(1200000000LL);
+        uint32_t nres1 = DP ? DP->n_results : 0;
+        int64_t K1 = now_ns(); if (k && dm) dp_inject(k);
+        printf("K %d %s P1 %lld healthy=%d depth_ok=%d nres=%u\n", ep, cond, (long long)K1, healthy, dok, nres1); fflush(stdout);
+        sleep_ns(1200000000LL); send_D();
+        int64_t ack1 = DP && DP->t_fault > K1 ? DP->t_fault : -1; uint32_t mem1 = DP ? DP->mem_mb : 0, sp1 = DP ? DP->spin_prio : 0;
+        char st1[200]; dp_threads(st1, sizeof(st1), 1);
+        sleep_ns(300000000LL);
+        int dok2 = dm ? (k ? dp_reset() : 1) : 0; int healthy2 = wait_cam_healthy(0);
+        sleep_ns(700000000LL);
+        int64_t d = 200000000LL + jit(2800000000LL);
+        int64_t K2 = now_ns(); if (k && dm) dp_inject(k);
+        printf("K %d %s P2 %lld healthy=%d depth_ok=%d\n", ep, cond, (long long)K2, healthy2, dok2); fflush(stdout);
+        while (now_ns() < K2 + d) sleep_ns(1000000LL);
+        int64_t tR = now_ns(); send_R(cond, "P2", ep);
+        sleep_ns(2500000000LL); send_D();
+        while (now_ns() < tR + 3000000000LL) sleep_ns(5000000LL);
+        int64_t ack2 = DP && DP->t_fault > K2 ? DP->t_fault : -1;
+        char st2[200]; dp_threads(st2, sizeof(st2), 1);
+        printf("EP %d %s depth=%d ai=%d K1=%lld K2=%lld R2=%lld d=%lld ack1=%lld ack2=%lld mem_mb1=%u mem_mb2=%u spin_prio1=%u spin_prio2=%u spin_thr1=%s spin_thr2=%s rs_depth=%d rs_ai=%d rs_view=%d depth_wd_kill=%lld nres=%u fitfail=%u view_same=%d view_alive=%d sup_alive=%d\n",
+               ep, cond, dm, am, (long long)K1, (long long)K2, (long long)tR, (long long)d, (long long)ack1, (long long)ack2, mem1, DP ? DP->mem_mb : 0, sp1, DP ? DP->spin_prio : 0,
+               st1[0] ? st1 : "-", st2[0] ? st2 : "-", C->restarts_depth - rs_d0, C->restarts_ai - rs_ai0, C->restarts_view - rs_view0, (long long)C->t_depth_kill,
+               DP ? DP->n_results : 0, DP ? DP->n_fit_fail : 0, C->pid_view == view0, C->pid_view > 0 && kill(C->pid_view, 0) == 0, kill(C->pid_sup, 0) == 0);
+        fflush(stdout);
+        if (k && dm) dp_reset();
+        sleep_ns(800000000LL);
+    }
+    return 0;
+}
 int main(int argc, char **argv) {
     if (getenv("RG_SUP") && !strcmp(getenv("RG_SUP"), "builtin")) sup_kind = "builtin";
+    if (argc >= 5 && !strcmp(argv[1], "c9c")) {   /* rg_test c9c <none|crash|spin|block|mem> <n> <seed>   (RG_AI=off RG_DEPTH=off for D0) */
+        set_rr(60);
+        const char *host = getenv("RG_HOST") ? getenv("RG_HOST") : DEFAULT_HOST_IP;
+        srand(atoi(argv[4]));
+        printf("CFG test=c9c cond=%s n=%d seed=%s sup=%s ai_env=%s depth_env=%s depth_stale_ms=%d det_stale_ms=%d window=0.2-3.0s cam=%s\n", argv[2], atoi(argv[3]), argv[4], sup_kind,
+               getenv("RG_AI") ? getenv("RG_AI") : "auto", getenv("RG_DEPTH") ? getenv("RG_DEPTH") : "auto", (int)(DEPTH_STALE_NS / 1000000), (int)(AI_STALE_NS / 1000000),
+               getenv("RG_CAM") ? getenv("RG_CAM") : "default");
+        fflush(stdout);
+        int64_t t0 = now_ns();
+        start_stack("iso", 0, host); print_par("start");
+        printf("AI mode=%d depth_mode=%d pid_ai=%d pid_depth=%d pid_tx=%d\n", C->ai_mode, C->depth_mode, C->pid_ai, C->pid_depth, C->pid_tx); fflush(stdout);
+        warm_arp(); sleep_ns(1200000000LL);
+        run_c9c(argv[2], atoi(argv[3]));
+        printf("DEPTHEND restarts_depth=%d restarts_ai=%d restarts_tx=%d depth_results=%u depth_fit_fail=%u ai_results=%u run_s=%.1f\n", C->restarts_depth, C->restarts_ai, C->restarts_tx,
+               DP ? DP->n_results : 0, DP ? DP->n_fit_fail : 0, ai_map() ? AI->n_results : 0, (now_ns() - t0) / 1e9);
+        teardown();
+        printf("END %u\n", rid);
+        return 0;
+    }
     if (argc >= 5 && !strcmp(argv[1], "c9")) {   /* rg_test c9 <none|crash|spin|block|mem> <n> <seed>   (RG_AI=off for N0) */
         set_rr(60);
         const char *host = getenv("RG_HOST") ? getenv("RG_HOST") : DEFAULT_HOST_IP;

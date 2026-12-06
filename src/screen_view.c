@@ -12,7 +12,10 @@
  * there. Statistics (posts, lag from rear_view's send to screen_post_window) go to /tmp/rg_screen_view.log, not to stdout.
  * Optional AI distance (RG_AI): rear_view's overlay record for the frame (ai_ovl_t in the mailbox) is drawn as a box and a colour band
  * under the picture (red < 1.0 m, amber < 2.0 m, green otherwise), "NO OBSTACLE DETECTED", or a grey "NO DISTANCE" band. The age is
- * checked again when drawing: a distance about a frame captured more than 500 ms ago is never drawn. */
+ * checked again when drawing: a distance about a frame captured more than 500 ms ago is never drawn.
+ * Optional depth distance (RG_DEPTH): the band shows the NEAREST obstacle of the two sources (rg_nearest(), each source's age re-checked
+ * here: detection 500 ms, depth 800 ms): depth -> "WALL" / "OBSTACLE", detection -> class name; a person or animal detection gets a magenta
+ * band and a thick box ("CHECK BEHIND"). A second line shows each source on its own (e.g. "DEPTH: NO DEPTH DISTANCE"). */
 #include "rg.h"
 #include <screen/screen.h>
 #include <stdarg.h>
@@ -140,12 +143,12 @@ int main(void) {
     int64_t lag_max = 0, lag_sum = 0; uint32_t lag_n = 0;
     for (;;) {
         sleep_ns(POLL_NS);
-        uint32_t g1 = __atomic_load_n(&Dm->gen, __ATOMIC_ACQUIRE), kind, seq, reason, rid; int64_t t_send, t_cap; ai_ovl_t ai;
+        uint32_t g1 = __atomic_load_n(&Dm->gen, __ATOMIC_ACQUIRE), kind, seq, reason, rid; int64_t t_send, t_cap; ai_ovl_t ai, dep;
         if (g1 & 1) continue;
         kind = Dm->kind; seq = Dm->seq; reason = Dm->reason; rid = Dm->rid; t_send = Dm->t_send; t_cap = Dm->t_cap; (void)rid;
         int newdata = g1 != last_gen;
         if (newdata && kind == D_FRAME) memcpy(pix, (const void *)Dm->pix, FRAME_BYTES);
-        memcpy(&ai, (const void *)&Dm->ai, sizeof(ai));
+        memcpy(&ai, (const void *)&Dm->ai, sizeof(ai)); memcpy(&dep, (const void *)&Dm->dep, sizeof(dep));
         __atomic_thread_fence(__ATOMIC_ACQUIRE);
         if (__atomic_load_n(&Dm->gen, __ATOMIC_RELAXED) != g1) continue;   /* torn read: try again */
         int64_t now = now_ns();
@@ -159,7 +162,7 @@ int main(void) {
         fill(0, 0, SW, 40, rgb(32, 36, 44));
         text(12, 10, 3, rgb(230, 230, 230), "REARVIEW GUARD");
         const char *tag = "QNX SCREEN"; text(SW - 12 - text_w(3, tag), 10, 3, rgb(140, 175, 220), tag);
-        char line[96];
+        char line[128];
         if (show == D_FRAME) {
             for (int y = 0; y < H; y++) {
                 uint32_t *r0 = (uint32_t *)(fb + (py + y * sc) * stride) + px;
@@ -169,18 +172,31 @@ int main(void) {
             fill(px, sy, pw, 28, rgb(20, 90, 40));
             snprintf(line, sizeof(line), "REVERSE - LIVE - FRAME %u - AGE %d MS", seq, (int)((now - t_cap) / 1000000)); text(px + 8, sy + 7, 2, rgb(235, 255, 235), line);
             frames++;
-            if (ai.magic == AIMAGIC && ai.state != AI_OFF) {        /* AI distance overlay (rear_view decided it; age re-checked here) */
-                uint32_t st = ai.state;
-                if ((st == AI_CLEAR || st == AI_OBST) && (!ai.ai_t_cap || now - ai.ai_t_cap > AI_STALE_NS)) st = AI_NODIST;
-                uint32_t bc = st == AI_OBST ? (ai.dist_cm < DIST_RED_CM ? rgb(210, 30, 30) : ai.dist_cm < DIST_AMBER_CM ? rgb(230, 150, 0) : rgb(40, 160, 70)) : st == AI_CLEAR ? rgb(50, 70, 70) : rgb(85, 85, 90);
+            near_t nr; rg_nearest(&ai, &dep, now, &nr);           /* rear_view decided both records; ages re-checked here */
+            if (nr.state != AI_OFF) {
+                uint32_t st = nr.state;
+                uint32_t bc = st == AI_OBST ? (nr.vru ? rgb(200, 40, 200) : nr.dist_cm < DIST_RED_CM ? rgb(210, 30, 30) : nr.dist_cm < DIST_AMBER_CM ? rgb(230, 150, 0) : rgb(40, 160, 70))
+                            : st == AI_CLEAR ? rgb(50, 70, 70) : rgb(85, 85, 90);
                 int by = sy + 32;
                 fill(px, by, pw, 28, bc);
                 if (st == AI_OBST) {
-                    snprintf(line, sizeof(line), "%s %u.%u M - AI CAMERA ONLY, ASSISTIVE", ai.cls < 80 ? COCO[ai.cls] : "OBJECT", (ai.dist_cm + 5) / 100, ((ai.dist_cm + 5) % 100) / 10);   /* rounded to 0.1 m */
-                    int bx0 = px + ai.x1 * sc, by0 = py + ai.y1 * sc, bx1 = px + ai.x2 * sc, by1 = py + ai.y2 * sc;
-                    fill(bx0, by0, bx1 - bx0, 3, bc); fill(bx0, by1 - 3, bx1 - bx0, 3, bc); fill(bx0, by0, 3, by1 - by0, bc); fill(bx1 - 3, by0, 3, by1 - by0, bc);
+                    const char *nm = nr.src == SRC_DEPTH ? (nr.cls == DCLS_WALL ? "WALL" : "OBSTACLE") : nr.cls < 80 ? COCO[nr.cls] : "OBJECT";
+                    snprintf(line, sizeof(line), "%s %u.%u M - %s", nm, (nr.dist_cm + 5) / 100, ((nr.dist_cm + 5) % 100) / 10,
+                             nr.vru ? "CHECK BEHIND" : nr.src == SRC_DEPTH ? "DEPTH, CAMERA ONLY" : "AI CAMERA ONLY, ASSISTIVE");   /* rounded to 0.1 m */
+                    int t = nr.vru ? 6 : 3;
+                    int bx0 = px + nr.x1 * sc, by0 = py + nr.y1 * sc, bx1 = px + nr.x2 * sc, by1 = py + nr.y2 * sc;
+                    fill(bx0, by0, bx1 - bx0, t, bc); fill(bx0, by1 - t, bx1 - bx0, t, bc); fill(bx0, by0, t, by1 - by0, bc); fill(bx1 - t, by0, t, by1 - by0, bc);
                 } else snprintf(line, sizeof(line), "%s", st == AI_CLEAR ? "NO OBSTACLE DETECTED - AI CAMERA ONLY" : "NO DISTANCE - AI RESULT TOO OLD OR MISSING");
                 text(px + 8, by + 7, 2, rgb(255, 255, 255), line);
+                if (nr.det != AI_OFF && nr.dep != AI_OFF && SH - (by + 32) >= 24) {   /* both sources configured: each on its own */
+                    char a[40], b[40];
+                    if (nr.det == AI_OBST) snprintf(a, sizeof(a), "%s %u.%u M", ai.cls < 80 ? COCO[ai.cls] : "OBJECT", (ai.dist_cm + 5) / 100, ((ai.dist_cm + 5) % 100) / 10);
+                    else snprintf(a, sizeof(a), "%s", nr.det == AI_CLEAR ? "CLEAR" : "NO DISTANCE");
+                    if (nr.dep == AI_OBST) snprintf(b, sizeof(b), "%s %u.%u M", dep.cls == DCLS_WALL ? "WALL" : "OBSTACLE", (dep.dist_cm + 5) / 100, ((dep.dist_cm + 5) % 100) / 10);
+                    else snprintf(b, sizeof(b), "%s", nr.dep == AI_CLEAR ? "CLEAR" : "NO DEPTH DISTANCE");
+                    snprintf(line, sizeof(line), "DETECT: %s / DEPTH: %s", a, b);
+                    text(px + 4, by + 34, 2, rgb(190, 190, 200), line);
+                }
             }
         } else if (show == D_WARN) {
             fill(px, py, pw, ph, rgb(170, 20, 20));

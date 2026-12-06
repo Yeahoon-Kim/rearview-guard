@@ -1,6 +1,8 @@
 /* supervisor: starts the stack and keeps it alive, priority 50 (above every other component).
  * Optional AI obstacle distance (RG_AI=auto|on|off, see check_ai()): ai_dist (priority 11, SCHED_SPORADIC budget, RLIMIT_AS, no core),
  * the virtual CAN device can_vloop and dist_tx are started last, only in the isolated configuration, and restarted when they exit.
+ * Optional depth distance (RG_DEPTH=auto|on|off, see check_depth()): ai_depth (priority 11 SCHED_SPORADIC, RLIMIT_AS, no core; it applies
+ * the budget to each of its compute threads itself), started after ai_dist; dist_tx / can_vloop are started if either AI runs.
  *   supervisor [iso|mono] [info_init_ms] [host_ip] [plms|builtin]
  * - Starts gear_svc, cam_drv, rear_view (iso only) and infotainment at once (staged start: nothing waits for the head unit), then
  *   the optional QNX Screen output screen_view (iso only, priority 12, RG_SCREEN=auto|on|off, see check_screen()).
@@ -127,6 +129,48 @@ static void start_ai(void) {
     }
     C->pid_ai = p; t_ai_spawn = now_ns();
 }
+/* Optional depth distance (environment RG_DEPTH, see rg.h): auto (default) = start ai_depth if it and the model (DEPTH_DIR, copied by
+ * `make deploy` into the RAM file system, so it is gone after a VM reboot until the next deploy) are on the target, otherwise say so and run
+ * without; on = missing files are an error; off = never. Isolated configuration only. Before exec: SCHED_SPORADIC DEPTH_PRIO with a budget,
+ * RLIMIT_AS (RG_DEPTH_MEM_MB), RLIMIT_CORE 0. Restarted when it exits (not on exit status 3 = model cannot be loaded), killed when its
+ * heartbeat stops for AI_WD_NS. */
+static int depth_mode = 1;                  /* 0 off, 1 auto, 2 on */
+static const depth_shm_t *PS;
+static int64_t t_depth_spawn;
+static int depth_ok(void) {
+    char pp[160], bp[160]; snprintf(pp, sizeof(pp), DEPTH_DIR "/" DEPTH_MODEL ".param"); snprintf(bp, sizeof(bp), DEPTH_DIR "/" DEPTH_MODEL ".bin");
+    return access(BASE "ai_depth", X_OK) == 0 && access(BASE "dist_tx", X_OK) == 0 && access(pp, R_OK) == 0 && access(bp, R_OK) == 0;
+}
+static void check_depth(void) {   /* before anything is started */
+    const char *e = getenv("RG_DEPTH");
+    depth_mode = !e || !*e || !strcmp(e, "auto") ? 1 : !strcmp(e, "off") ? 0 : !strcmp(e, "on") ? 2 : 1;
+    shm_unlink(DEPTH_SHM);                                  /* no result from an earlier run may survive into this one */
+    if (!depth_mode || depth_ok()) return;
+    fprintf(stderr, "supervisor: %s depth distance not available: " BASE "ai_depth, dist_tx or the model " DEPTH_DIR "/" DEPTH_MODEL ".param/.bin "
+                    "are missing (the model lives in the RAM file system and is gone after a VM reboot). Run `make deploy` (copies it from ~/cnnqnx "
+                    "or ~/dl, see docs/install.md) or set RG_DEPTH=off.%s\n",
+            depth_mode == 2 ? "ERROR" : "NOTE", depth_mode == 2 ? "" : " Continuing without depth distance.");
+    host_event(C, depth_mode == 2 ? "supervisor: ERROR depth distance files missing on the target (RG_DEPTH=on)" : "supervisor: depth distance not available, continuing without it");
+    if (depth_mode == 2) exit(3);
+    depth_mode = 0;
+}
+static void start_depth(void) {
+    pid_t p = fork();
+    if (p == 0) {
+        const char *mb = getenv("RG_DEPTH_MEM_MB"); rlim_t lim = (rlim_t)(mb && atoi(mb) > 0 ? atoi(mb) : DEPTH_MEM_MB) << 20;
+        struct rlimit rl = {lim, lim}; setrlimit(RLIMIT_AS, &rl);
+        struct rlimit rc = {0, 0}; setrlimit(RLIMIT_CORE, &rc);
+        struct sched_param sp; memset(&sp, 0, sizeof(sp));
+        const char *b = getenv("RG_DEPTH_BUDGET_MS"), *T = getenv("RG_DEPTH_PERIOD_MS");
+        int64_t bn = (int64_t)(b ? atoi(b) : DEPTH_BUDGET_MS) * 1000000LL, Tn = (int64_t)(T ? atoi(T) : DEPTH_PERIOD_MS) * 1000000LL;
+        sp.sched_priority = DEPTH_PRIO; sp.sched_ss_low_priority = DEPTH_LOW_PRIO; sp.sched_ss_max_repl = 5;
+        sp.sched_ss_repl_period.tv_sec = Tn / 1000000000LL; sp.sched_ss_repl_period.tv_nsec = Tn % 1000000000LL;
+        sp.sched_ss_init_budget.tv_sec = bn / 1000000000LL; sp.sched_ss_init_budget.tv_nsec = bn % 1000000000LL;
+        sched_setscheduler(0, SCHED_SPORADIC, &sp);
+        execl(BASE "ai_depth", "ai_depth", (char *)NULL); _exit(127);
+    }
+    C->pid_depth = p; t_depth_spawn = now_ns();
+}
 static int can_mode = 1;                    /* RG_CAN: 1 auto (virtual CAN device can_vloop if present, else UDP), 0 udp */
 static void start_can(void) {               /* virtual loopback CAN (libcan); dist_tx falls back to UDP if the device does not appear */
     const char *e = getenv("RG_CAN"); can_mode = !(e && !strcmp(e, "udp"));
@@ -148,6 +192,14 @@ static void ai_watchdog(int64_t now) {   /* called from monitor() with the lock 
         kill(C->pid_ai, SIGKILL); C->t_ai_kill = now; host_event(C, "supervisor: ai_dist silent for 5 s -> SIGKILL (restart)");
     }
 }
+static void depth_watchdog(int64_t now) {   /* called from monitor() with the lock held */
+    if (!depth_mode || C->pid_depth <= 0) return;
+    if (!PS) { int fd = shm_open(DEPTH_SHM, O_RDONLY, 0); if (fd >= 0) { void *p = mmap(NULL, sizeof(depth_shm_t), PROT_READ, MAP_SHARED, fd, 0); close(fd); if (p != MAP_FAILED) PS = p; } }
+    int64_t beat = PS && PS->t_beat > t_depth_spawn ? PS->t_beat : t_depth_spawn;
+    if (now - beat > AI_WD_NS && now - C->t_depth_kill > AI_WD_NS) {
+        kill(C->pid_depth, SIGKILL); C->t_depth_kill = now; host_event(C, "supervisor: ai_depth silent for 5 s -> SIGKILL (restart)");
+    }
+}
 static void *monitor(void *a) {
     (void)a; int last_gen = 0;
     for (;;) {
@@ -155,6 +207,7 @@ static void *monitor(void *a) {
         int64_t now = now_ns(), t = C->t_probe_start;
         pthread_mutex_lock(&m);
         ai_watchdog(now);
+        depth_watchdog(now);
         if (plms) {                                     /* PLMS started a (new) cam_drv: adopt it */
             int g = C->cam_gen;
             if (g != last_gen) {
@@ -203,20 +256,28 @@ int main(int argc, char **argv) {
     if (plms) check_plms();
     check_screen();
     check_ai();
+    check_depth();
     C->pid_gear = spawn("gear_svc", NULL, NULL);
     if (plms) start_plms(); else start_cam();
     if (!C->mono) C->pid_view = spawn(view_bin, NULL, NULL);
     start_info();
     if (scr_mode && !C->mono) start_scr();                 /* last, and only in the isolated configuration */
-    if (C->mono) ai_mode = 0;
+    if (C->mono) ai_mode = depth_mode = 0;
+    if (ai_mode == 3) depth_mode = 0;                      /* control test C9b: detection only */
     C->ai_mode = ai_mode == 3 ? 2 : ai_mode ? 1 : 0;
+    C->depth_mode = depth_mode ? 1 : 0;
     if (ai_mode == 3) { start_can(); start_tx(); }          /* inline: the AI is inside rear_view_inline, no ai_dist */
-    else if (ai_mode) { start_ai(); start_can(); start_tx(); }
+    else {
+        if (ai_mode) start_ai();
+        if (depth_mode) start_depth();
+        if (ai_mode || depth_mode) { start_can(); start_tx(); }
+    }
     pthread_t th; pthread_create(&th, NULL, probe, NULL); pthread_create(&th, NULL, monitor, NULL);
     host_event(C, C->mono ? "supervisor: stack up (MONO baseline: rear view inside infotainment)" : "supervisor: stack up (isolated: gear_svc, cam_drv, rear_view, infotainment)");
     if (C->pid_scr > 0) host_event(C, "supervisor: QNX Screen output on (screen_view, priority 12, view via vncserv TCP 5900)");
     if (C->ai_mode == 2) host_event(C, "supervisor: CONTROL CONFIGURATION RG_AI=inline: AI inside rear_view (rear_view_inline, no separate process, no budget)");
     else if (C->ai_mode) host_event(C, "supervisor: AI distance on (ai_dist priority 11 SCHED_SPORADIC + RLIMIT_AS, dist_tx priority 12)");
+    if (C->depth_mode) host_event(C, "supervisor: depth distance on (ai_depth priority 11 SCHED_SPORADIC on every compute thread + RLIMIT_AS)");
     host_event(C, plms ? "supervisor: cam_drv restarts by QNX PLMS (supervisor detects stalls and kills)" : "supervisor: cam_drv restarts by the supervisor itself (RG_SUP=builtin)");
     for (;;) {
         int st; pid_t p = waitpid(-1, &st, 0);
@@ -238,6 +299,10 @@ int main(int argc, char **argv) {
             C->restarts_ai++;
             if (WIFEXITED(st) && WEXITSTATUS(st) == 3) { C->pid_ai = 0; host_event(C, "supervisor: ai_dist cannot load the model, AI distance stopped"); }
             else start_ai();
+        } else if (p == C->pid_depth) {                     /* depth: restart at once, except "model cannot be loaded" (exit 3) */
+            C->restarts_depth++;
+            if (WIFEXITED(st) && WEXITSTATUS(st) == 3) { C->pid_depth = 0; host_event(C, "supervisor: ai_depth cannot load the model, depth distance stopped"); }
+            else start_depth();
         } else if (p == C->pid_tx) { C->restarts_tx++; if (C->restarts_tx <= 30) start_tx(); else C->pid_tx = 0; }
         pthread_mutex_unlock(&m);
     }

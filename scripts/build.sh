@@ -40,4 +40,19 @@ else
   [ "$AI" = on ] && { echo "ERROR: $msg" >&2; exit 1; }
   echo "NOTE: $msg. Everything else works without it."
 fi
+# Optional depth distance (ai_depth, RG_DEPTH=auto|on|off): needs ncnn WITH OpenMP for QNX (scripts/build_ncnn.sh omp -> NCNN_QNX_OMP) and the
+# SDP's static libgomp.a (the SDP has no libgomp.spec, so -fopenmp is used for compiling only and libgomp.a is linked by name).
+NCNN_QNX_OMP="${NCNN_QNX_OMP:-$HOME/cnnqnx/install-qnx-omp-slim}"; DEP="${RG_DEPTH:-auto}"; GOMP="$QNX_TARGET/x86_64/lib/gcc/12.2.0/libgomp.a"
+if [ "$DEP" != off ] && [ "$ARCH" = x86_64 ] && [ -f "$NCNN_QNX_OMP/lib/libncnn.a" ] && [ -f "$GOMP" ]; then
+  T=$(mktemp -d)
+  x86_64-pc-nto-qnx8.0.0-g++ -O2 -std=gnu++11 -fopenmp -Wall -Wno-unused-function -ffunction-sections -fdata-sections -Isrc -I"$NCNN_QNX_OMP/include/ncnn" \
+    -c -o "$T/ai_depth.o" src/ai_depth.cpp
+  x86_64-pc-nto-qnx8.0.0-g++ -o build/ai_depth "$T/ai_depth.o" "$NCNN_QNX_OMP/lib/libncnn.a" "$GOMP" -Wl,--gc-sections -lsocket
+  x86_64-pc-nto-qnx8.0.0-strip build/ai_depth; rm -rf "$T"
+else
+  rm -f build/ai_depth
+  msg="ai_depth not built (ncnn with OpenMP for QNX not found at $NCNN_QNX_OMP, or no libgomp.a in the SDP: run scripts/ai_download.sh and scripts/build_ncnn.sh omp; or RG_DEPTH=off; x86_64 only)"
+  [ "$DEP" = on ] && { echo "ERROR: $msg" >&2; exit 1; }
+  echo "NOTE: $msg. Everything else works without it."
+fi
 ls build

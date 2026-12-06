@@ -1,0 +1,11 @@
+RG_CAM=scene N=30 REPS=3
+CPU:X86_64 Release:8.0.0  FreeMem:784MB/1023MB BootTime:Dec 06 10:28:39 UTC 2026
+Processes: 24, Threads: 132
+Processor1: 721582 Intel 686 F6M189S1 3111MHz FPU 
+Processor2: 721582 Intel 686 F6M189S1 3111MHz FPU 
+/dev/hd0t179               64136     47836     16300      75%  /data/          
+-rwxr-xr-x  1 root root  6884152 2026-12-06 10:44 /data/home/root/rg/ai_depth
+-rwxr-xr-x  1 root root  6383640 2026-12-06 10:44 /data/home/root/rg/ai_dist
+nrw-r--r--  2 root root      400 2026-12-06 10:58 /dev/shmem/rg_depth
+-rw-r--r--  2 root root 49027688 2026-12-06 10:52 /dev/shmem/rg_depth_196x350.bin
+-rw-r--r--  2 root root    35701 2026-12-06 10:52 /dev/shmem/rg_depth_196x350.param

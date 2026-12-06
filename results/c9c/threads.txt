@@ -1,0 +1,24 @@
+# healthy ai_depth (gear R)
+threads of pid 14180387, 200 samples every 10 ms at priority 60 (policy 4 = SCHED_SPORADIC):
+  tid 1: policy 4 prio 5 x188 policy 4 prio 11 x12
+  tid 2: policy 4 prio 5 x190 policy 4 prio 11 x10
+# ai_dist
+threads of pid 14180385, 200 samples every 10 ms at priority 60 (policy 4 = SCHED_SPORADIC):
+  tid 1: policy 4 prio 5 x130 policy 4 prio 11 x70
+# ai_depth during D-spin (rg_ctl depth spin, sampled 1 s later)
+threads of pid 14180387, 200 samples every 10 ms at priority 60 (policy 4 = SCHED_SPORADIC):
+  tid 1: policy 4 prio 5 x118 policy 4 prio 45 x82
+  tid 2: policy 4 prio 45 x80 policy 4 prio 5 x120
+# ai_depth log (inherited policy before the explicit set, D-spin)
+sched: tid 2 SCHED_SPORADIC prio 11 low 5 budget 40/100 ms -> rc=0 now policy=4 prio=11
+sched: tid 1 SCHED_SPORADIC prio 11 low 5 budget 40/100 ms -> rc=0 now policy=4 prio=11
+model loaded and warmed up in 385.7 ms
+sched: tid 1 SCHED_SPORADIC prio 11 low 5 budget 40/100 ms -> rc=0 now policy=4 prio=11
+thread 1 tid 2 inherited policy=4 prio=11 (SCHED_SPORADIC=4)
+thread 0 tid 1 inherited policy=4 prio=11 (SCHED_SPORADIC=4)
+sched: tid 2 SCHED_SPORADIC prio 11 low 5 budget 40/100 ms -> rc=0 now policy=4 prio=11
+sched: tid 1 SCHED_SPORADIC prio 11 low 5 budget 40/100 ms -> rc=0 now policy=4 prio=11
+model loaded and warmed up in 531.7 ms
+FAULT s at 1891385477754
+sched: tid 2 SCHED_SPORADIC prio 45 low 5 budget 40/100 ms -> rc=0 now policy=4 prio=45
+sched: tid 1 SCHED_SPORADIC prio 45 low 5 budget 40/100 ms -> rc=0 now policy=4 prio=45

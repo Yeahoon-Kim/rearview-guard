@@ -5,6 +5,9 @@
   * optional AI distance (RG_AI): draws the overlay rear_view attached to each frame (nearest obstacle box, distance with a colour band,
     or "거리 정보 없음 / NO DISTANCE") and shows the last 8-byte CAN-format distance message (copies from dist_tx, kind 5).
     The distance is hidden here too once the frame it is about is older than 500 ms (QNX age at send + host time since arrival).
+  * optional depth distance (RG_DEPTH): a second overlay record (depth, age limit 800 ms) follows the AI record; the band shows the nearest
+    obstacle of the two (each source's age re-checked here, a stale one dropped on its own), "WALL"/"OBSTACLE" for depth, the class name for
+    detection, magenta for a person or animal; a line under it shows both sources separately.
 The host side is only a display + recorder. Frame validity is re-checked here independently of the QNX code: every frame is compared
 with the exact synthetic image for its sequence number (a black / damaged / frozen-wrong frame fails 'pix_ok').
 Usage: viewer.py [--udp-port 7830] [--http-port 7831 | 0 = no web page] [--csv out.csv] [--text] [--seconds N]"""
@@ -20,6 +23,10 @@ from scene import expected_scene
 K_FRAME, K_WARN, K_STATE, K_EVENT, K_CAN = 1, 2, 3, 4, 5
 AI = struct.Struct('<6I4h2q2I')      # ai_ovl_t: magic state cls dist_cm ai_seq score_pm x1 y1 x2 y2 ai_t_cap ai_t_done n_det infer_us
 AIMAGIC = 0x41494431
+DEPTHMAGIC = 0x44455031
+DCLS = {0xF0: 'OBSTACLE', 0xF1: 'WALL'}
+AI_STALE, DEPTH_STALE = 0.5, 0.8
+def vru(cls): return cls == 0 or 14 <= cls <= 23          # COCO person, bird .. giraffe
 AI_OFF, AI_NODIST, AI_CLEAR, AI_OBST = 0, 1, 2, 3
 COCO = ('person bicycle car motorcycle airplane bus train truck boat traffic_light fire_hydrant stop_sign parking_meter bench bird cat dog horse sheep cow '
         'elephant bear zebra giraffe backpack umbrella handbag tie suitcase frisbee skis snowboard sports_ball kite baseball_bat baseball_glove skateboard '
@@ -51,7 +58,7 @@ class State:
         self.lock = threading.Lock(); self.events = collections.deque(maxlen=14)
         self.frame = None; self.frame_t = 0.0; self.frame_seq = 0; self.warn_t = 0.0; self.warn_reason = 0
         self.engaged = False; self.eng_t = 0.0; self.first_ms = None; self.state_t = 0.0; self.rid = 0
-        self.ai = None; self.ai_age0 = 0.0; self.can = None; self.can_t = 0.0
+        self.ai = None; self.ai_age0 = 0.0; self.can = None; self.can_t = 0.0; self.dep = None; self.dep_age0 = 0.0
     def event(self, txt): self.events.append(time.strftime('%H:%M:%S ') + txt)
 S = State()
 
@@ -65,11 +72,12 @@ def page():
 #stby{position:absolute;inset:0;display:none;color:#888;font-size:24px;text-align:center;padding-top:160px}
 #bbox{position:absolute;display:none;border:3px solid #fff;box-sizing:border-box}
 #dist{width:512px;padding:8px 3px;font-size:22px;font-weight:700;text-align:center;display:none;margin-top:4px;border-radius:3px}
+#src{font:13px monospace;color:#bbc;margin-top:3px}
 #can{font:12px monospace;color:#9ab;margin-top:4px}
 #t{font-size:22px;margin:10px 0}.ok{color:#4c4}.bad{color:#f55}pre{background:#000;padding:8px;width:496px;font-size:12px;min-height:150px;overflow:hidden}</style>
 <h2>Rearview Guard - rear display (host viewer)</h2>
 <div id=box><img id=im><div id=bbox></div><div id=stby>STANDBY<br>gear not in R</div><div id=banner></div></div>
-<div id=dist></div><div id=can></div>
+<div id=dist></div><div id=src></div><div id=can></div>
 <div id=t></div><pre id=ev></pre>
 <script>
 let last=-1;
@@ -82,7 +90,8 @@ async function tick(){try{const s=await (await fetch('/state')).json();
  d.style.display=(s.mode=='live'&&a)?'block':'none'; bb.style.display='none';
  if(s.mode=='live'&&a){d.style.background=a.bg;d.style.color=a.fg;d.textContent=a.text;
   if(a.box){bb.style.display='block';bb.style.borderColor=a.bg;bb.style.left=(a.box[0]*2)+'px';bb.style.top=(a.box[1]*2)+'px';bb.style.width=((a.box[2]-a.box[0])*2)+'px';bb.style.height=((a.box[3]-a.box[1])*2)+'px';}}
- document.getElementById('can').textContent=s.can||'';
+ document.getElementById('can').textContent=s.can||''; document.getElementById('src').textContent=(s.mode=='live'&&s.src)?s.src:'';
+ bb.style.borderWidth=(a&&a.vru)?'6px':'3px';
  const t=document.getElementById('t'); t.innerHTML=s.timer; document.getElementById('ev').textContent=s.events.join('\\n');
 }catch(e){} setTimeout(tick,80)} tick();
 </script>"""
@@ -102,21 +111,35 @@ def view_state():
                 timer = f'gear R | time to first image <span class={cls}>{S.first_ms:.0f} ms</span> (limit 2000 ms, host clock)'
             else:
                 el = (now - S.eng_t) * 1000; timer = f'gear R | waiting for first image {el:.0f} ms' + (' <span class=bad>&gt; 2000 ms</span>' if el > 2000 else '')
-        ai = None
-        if S.ai is not None and S.ai[1] != AI_OFF and mode == 'live':
-            st, cls, dcm = S.ai[1], S.ai[2], S.ai[3]
-            age = S.ai_age0 + (now - S.frame_t)            # QNX age of the analysed frame at send + host time since arrival
-            if st in (AI_CLEAR, AI_OBST) and age > 0.5: st = AI_NODIST
-            if st == AI_OBST:
-                bg = '#d22' if dcm < 100 else '#e90' if dcm < 200 else '#2a4'
-                ai = dict(text=f'{COCO[cls] if cls < 80 else "?"}  {dcm / 100:.1f} m  (AI, camera only, assistive)', bg=bg, fg='#fff', box=S.ai[6:10])
-            elif st == AI_CLEAR: ai = dict(text='no obstacle detected (AI, camera only)', bg='#344', fg='#cdd', box=None)
-            else: ai = dict(text='거리 정보 없음 / NO DISTANCE', bg='#555', fg='#eee', box=None)
+        ai = None; src = ''
+        since = now - S.frame_t
+        def eff(rec, age0, lim):                         # one source's state now: None (not configured), 1 no distance, 2 clear, 3 obstacle
+            if rec is None or rec[1] == AI_OFF: return None
+            return rec[1] if rec[1] in (AI_CLEAR, AI_OBST) and age0 + since <= lim else AI_NODIST
+        if mode == 'live':
+            de, pe = eff(S.ai, S.ai_age0, AI_STALE), eff(S.dep, S.dep_age0, DEPTH_STALE)
+            best = None
+            if de == AI_OBST: best = ('det', S.ai)
+            if pe == AI_OBST and (best is None or S.dep[3] < best[1][3]): best = ('dep', S.dep)
+            isvru = de == AI_OBST and vru(S.ai[2])
+            if best:
+                kind, r = best; dcm = r[3]
+                name = DCLS.get(r[2], 'OBSTACLE') if kind == 'dep' else (COCO[r[2]] if r[2] < 80 else '?')
+                bg = '#c2c' if isvru else '#d22' if dcm < 100 else '#e90' if dcm < 200 else '#2a4'
+                tag = 'CHECK BEHIND' if isvru else ('depth, camera only' if kind == 'dep' else 'AI, camera only, assistive')
+                ai = dict(text=f'{name}  {dcm / 100:.1f} m  ({tag})', bg=bg, fg='#fff', box=r[6:10], vru=isvru)
+            elif de is None and pe is None: ai = None
+            elif de in (None, AI_CLEAR) and pe in (None, AI_CLEAR): ai = dict(text='no obstacle detected (AI, camera only)', bg='#344', fg='#cdd', box=None, vru=False)
+            else: ai = dict(text='거리 정보 없음 / NO DISTANCE', bg='#555', fg='#eee', box=None, vru=False)
+            if de is not None and pe is not None:
+                a = (f'{COCO[S.ai[2]] if S.ai[2] < 80 else "?"} {S.ai[3] / 100:.1f} m' if de == AI_OBST else 'clear' if de == AI_CLEAR else 'no distance')
+                b = (f'{DCLS.get(S.dep[2], "OBSTACLE")} {S.dep[3] / 100:.1f} m' if pe == AI_OBST else 'clear' if pe == AI_CLEAR else '깊이 거리 없음 / no depth distance')
+                src = f'detection: {a}  |  depth: {b}'
         can = ''
         if S.can is not None:
             b, via = S.can
             can = f"CAN 0x3A0 [{'virtual CAN' if via == 1 else 'UDP'}] " + ' '.join(f'{x:02X}' for x in b) + f'   ({now - S.can_t:.1f} s ago)'
-        return dict(mode=mode, fault=fault, timer=timer, seq=S.frame_seq, events=list(S.events), ai=ai, can=can)
+        return dict(mode=mode, fault=fault, timer=timer, seq=S.frame_seq, events=list(S.events), ai=ai, src=src, can=can)
 
 class Web(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -140,7 +163,7 @@ def main():
         print(f'viewer: http://localhost:{a.http_port}  (UDP {a.udp_port})', flush=True)
     f = None
     if a.csv:
-        f = open(a.csv, 'w'); f.write('host_ns,kind,flags,rid,seq,t_cap,t_rsent,t_rrecv,t_send,reason,aux,pix_ok,ai_state,ai_cls,ai_dist_cm,ai_seq,ai_t_cap,ai_t_done,can\n')
+        f = open(a.csv, 'w'); f.write('host_ns,kind,flags,rid,seq,t_cap,t_rsent,t_rrecv,t_send,reason,aux,pix_ok,ai_state,ai_cls,ai_dist_cm,ai_seq,ai_t_cap,ai_t_done,can,d_state,d_cls,d_dist_cm,d_seq,d_t_cap,d_t_done,d_fit_pm\n')
     stop = []
     for sg in (signal.SIGTERM, signal.SIGINT): signal.signal(sg, lambda *_: stop.append(1))
     t_end = time.monotonic() + a.seconds if a.seconds else None
@@ -153,7 +176,7 @@ def main():
             hn = time.monotonic_ns(); now = hn / 1e9
             m, kind, rid, seq, tc, trs, trr, tsd, fl, rs, aux, _p = HDR.unpack_from(d)
             if m == PMAGIC:
-                pok = ''; aicol = ',,,,,'; cancol = ''
+                pok = ''; aicol = ',,,,,'; cancol = ''; dcol = ',,,,,,'
                 with S.lock:
                     if kind == K_FRAME:
                         pix = d[HDR.size:HDR.size + W * H]; tail = d[HDR.size + W * H:]
@@ -163,6 +186,12 @@ def main():
                                 S.ai = ov; S.ai_age0 = (tsd - ov[10]) / 1e9 if ov[10] else 9.9
                                 aicol = f'{ov[1]},{ov[2]},{ov[3]},{ov[4]},{ov[10]},{ov[11]}'
                         else: S.ai = None
+                        S.dep = None
+                        if len(tail) >= 2 * AI.size:
+                            dv = AI.unpack_from(tail, AI.size)
+                            if dv[0] == DEPTHMAGIC:
+                                S.dep = dv; S.dep_age0 = (tsd - dv[10]) / 1e9 if dv[10] else 9.9
+                                dcol = f'{dv[1]},{dv[2]},{dv[3]},{dv[4]},{dv[10]},{dv[11]},{dv[5]}'
                         ok = len(pix) == W * H and (pix == expected(seq) or pix == expected_scene(seq) or (a.video and max(pix) - min(pix) >= 8)); pok = int(ok)
                         S.frame, S.frame_t, S.frame_seq, S.rid = pix, now, seq, rid
                         if S.engaged and S.first_ms is None: S.first_ms = (now - S.eng_t) * 1000
@@ -176,7 +205,7 @@ def main():
                     elif kind == K_CAN:
                         b = d[HDR.size:HDR.size + 8]; S.can, S.can_t = (b, fl), now; cancol = b.hex()
                 if kind == K_EVENT and a.text: print('EVENT', d[HDR.size:].decode('utf-8', 'replace'), flush=True)
-                if f: f.write(f'{hn},{kind},{fl},{rid},{seq},{tc},{trs},{trr},{tsd},{rs},{aux},{pok},{aicol},{cancol}\n')
+                if f: f.write(f'{hn},{kind},{fl},{rid},{seq},{tc},{trs},{trr},{tsd},{rs},{aux},{pok},{aicol},{cancol},{dcol}\n')
         if a.text:
             v = view_state(); key = (v['mode'], v['fault'])
             if key != last_mode: print('DISPLAY', v['mode'].upper(), v['fault'], flush=True); last_mode = key
