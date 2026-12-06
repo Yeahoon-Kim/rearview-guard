@@ -1,0 +1,65 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=bench sup=plms mode=iso cond=camspin n=20 seed=11
+PAR start sup=plms cam_pid=8646684 cam_parent_pid=8626201 cam_parent=plms supervisor_pid=8622103 restarts_cam=0 screen_view_pid=8630298 restarts_screen_view=0
+K 1 camspin x 1006658432641 write=3
+R 1 1007020360652 camspin x ep=1
+D 1 1007521192986
+K 2 camspin x 1009023264103 write=3
+R 2 1009276305663 camspin x ep=2
+D 2 1009777199044
+K 3 camspin x 1011279361592 write=3
+R 3 1011519185481 camspin x ep=3
+D 3 1012020234741
+K 4 camspin x 1013522256699 write=3
+R 4 1013675209962 camspin x ep=4
+D 4 1014176184282
+K 5 camspin x 1015678357366 write=3
+R 5 1015921281991 camspin x ep=5
+D 5 1016422213104
+K 6 camspin x 1017924278357 write=3
+R 6 1018314321764 camspin x ep=6
+D 6 1018815224480
+K 7 camspin x 1020317289273 write=3
+R 7 1020749381141 camspin x ep=7
+D 7 1021250180653
+K 8 camspin x 1022752355318 write=3
+R 8 1023039240085 camspin x ep=8
+D 8 1023540188329
+K 9 camspin x 1025042273290 write=3
+R 9 1025440483377 camspin x ep=9
+D 9 1025941235086
+K 10 camspin x 1027443262096 write=3
+R 10 1027866286643 camspin x ep=10
+D 10 1028367168168
+K 11 camspin x 1029869299500 write=3
+R 11 1030042296848 camspin x ep=11
+D 11 1030543186818
+K 12 camspin x 1032045518865 write=3
+R 12 1032158238446 camspin x ep=12
+D 12 1032659286838
+K 13 camspin x 1034161394194 write=3
+R 13 1034391232210 camspin x ep=13
+D 13 1034892224293
+K 14 camspin x 1036394609615 write=3
+R 14 1036523338471 camspin x ep=14
+D 14 1037024224186
+K 15 camspin x 1038526188899 write=3
+R 15 1038780215106 camspin x ep=15
+D 15 1039281251402
+K 16 camspin x 1040784370162 write=3
+R 16 1041282259995 camspin x ep=16
+D 16 1041783284434
+K 17 camspin x 1043287128318 write=3
+R 17 1043605357356 camspin x ep=17
+D 17 1044106205919
+K 18 camspin x 1045608637071 write=3
+R 18 1045751812513 camspin x ep=18
+D 18 1046252254402
+K 19 camspin x 1047754832113 write=3
+R 19 1048174496864 camspin x ep=19
+D 19 1048675443731
+K 20 camspin x 1050177498038 write=3
+R 20 1050355323454 camspin x ep=20
+D 20 1050856275841
+PAR end sup=plms cam_pid=8744988 cam_parent_pid=8626201 cam_parent=plms supervisor_pid=8622103 restarts_cam=20 screen_view_pid=8630298 restarts_screen_view=0
+END 20

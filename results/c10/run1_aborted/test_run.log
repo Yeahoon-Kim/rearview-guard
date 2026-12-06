@@ -1,0 +1,31 @@
+== test 2026-12-07T01:05:43+09:00
+supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+iso_stop rc=0 R=5 rows=178
+supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+mono_stop rc=0 R=5 rows=13
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+dead_B_r1 rc=0 R=3 rows=274
+Share of gear-R events with a fresh valid image within 2.0 s (n = number of R events; p50/max over events that got an image)
+
+| fault | isolated (QNX, separate processes) | monolithic baseline (rear view inside infotainment) |
+|---|---|---|
+| infotainment frozen (SIGSTOP) | **5/5 = 100%** (p50 8.0 ms, max 8 ms) | **0/5 = 0%** (no image at all) |
+| fault | timing | n | warning <= 500 ms | p50 ms | p99 ms | max ms | no warning | stale frames sent | bad frames sent | repeated frame | false warnings | first-warning reasons |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| dead | B | 3 | 3/3 | 231 | 231 | 236 | 0 | 0 | 0 | 0 | 0 | no camera data 3 |
+
+C4 verdict (latched faults, every episode, all four checks): PASS
+restart service (who started the running cam_drv):
+PAR end sup=plms cam_pid=4636700 cam_parent_pid=4587545 cam_parent=plms supervisor_pid=4583447 restarts_cam=3 screen_view_pid=4591642 restarts_screen_view=0
+PAR end sup=plms cam_pid=3928092 cam_parent_pid=3903513 cam_parent=plms supervisor_pid=3899415 restarts_cam=0 screen_view_pid=3903520 restarts_screen_view=0
+PAR end sup=plms cam_pid=4288538 cam_parent_pid=4276249 cam_parent=plms supervisor_pid=4272151 restarts_cam=0 screen_view_pid=0 restarts_screen_view=0
+isolated + infotainment frozen: all pictures within 2.0 s: PASS
+monolithic + infotainment frozen: no picture within 2.0 s (the problem reproduces): PASS
+camera dead: warning <= 500 ms and no stale picture: PASS
+== test done 2026-12-07T01:06:23+09:00 rc=0

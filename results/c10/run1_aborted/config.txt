@@ -1,0 +1,8 @@
+c10.sh 2026-12-07T01:05:25+09:00 tests: test bench c4 c9 c9c RG_VCPUS=4 commit f37f46e
+CPU:X86_64 Release:8.0.0  FreeMem:777MB/1023MB BootTime:Dec 06 15:54:44 UTC 2026
+Processes: 23, Threads: 155
+Processor1: 721582 Intel 686 F6M189S1 3110MHz FPU 
+Processor2: 721582 Intel 686 F6M189S1 3110MHz FPU 
+Processor3: 721582 Intel 686 F6M189S1 3110MHz FPU 
+Processor4: 721582 Intel 686 F6M189S1 3110MHz FPU 
+/dev/hd0t179               64136     49432     14704      78%  /data/          

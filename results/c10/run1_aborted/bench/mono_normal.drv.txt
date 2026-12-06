@@ -1,0 +1,45 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=bench sup=plms mode=mono cond=normal n=20 seed=11
+PAR start sup=plms cam_pid=5361690 cam_parent_pid=5349401 cam_parent=plms supervisor_pid=5345303 restarts_cam=0 screen_view_pid=0 restarts_screen_view=0
+R 1 725588732048 normal x ep=1
+D 1 725989641609
+R 2 726303281528 normal x ep=2
+D 2 726704253122
+R 3 727016443646 normal x ep=3
+D 3 727418368323
+R 4 727723280726 normal x ep=4
+D 4 728124210528
+R 5 728436241137 normal x ep=5
+D 5 728837387778
+R 6 729162237248 normal x ep=6
+D 6 729563464066
+R 7 729892700940 normal x ep=7
+D 7 730293493509
+R 8 730609926111 normal x ep=8
+D 8 731010429419
+R 9 731335465612 normal x ep=9
+D 9 731736491272
+R 10 732064328025 normal x ep=10
+D 10 732465396191
+R 11 732772424346 normal x ep=11
+D 11 733173217671
+R 12 733475267194 normal x ep=12
+D 12 733876269964
+R 13 734187184594 normal x ep=13
+D 13 734588208698
+R 14 734891470384 normal x ep=14
+D 14 735292421362
+R 15 735606290816 normal x ep=15
+D 15 736007375625
+R 16 736341376278 normal x ep=16
+D 16 736743674793
+R 17 737062408337 normal x ep=17
+D 17 737463222086
+R 18 737767284370 normal x ep=18
+D 18 738168261681
+R 19 738495206323 normal x ep=19
+D 19 738896343659
+R 20 739203332180 normal x ep=20
+D 20 739604230899
+PAR end sup=plms cam_pid=5361690 cam_parent_pid=5349401 cam_parent=plms supervisor_pid=5345303 restarts_cam=0 screen_view_pid=0 restarts_screen_view=0
+END 20

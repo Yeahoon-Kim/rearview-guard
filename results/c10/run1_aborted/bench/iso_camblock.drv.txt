@@ -1,0 +1,65 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=bench sup=plms mode=iso cond=camblock n=20 seed=11
+PAR start sup=plms cam_pid=9502750 cam_parent_pid=9478169 cam_parent=plms supervisor_pid=9474071 restarts_cam=0 screen_view_pid=9478176 restarts_screen_view=0
+K 1 camblock x 1129160363752 write=3
+R 1 1129526965126 camblock x ep=1
+D 1 1130032674564
+K 2 camblock x 1131534645535 write=3
+R 2 1131788323223 camblock x ep=2
+D 2 1132292415326
+K 3 camblock x 1133797909669 write=3
+R 3 1134038772445 camblock x ep=3
+D 3 1134541824644
+K 4 camblock x 1136043389710 write=3
+R 4 1136196215126 camblock x ep=4
+D 4 1136697288566
+K 5 camblock x 1138199361828 write=3
+R 5 1138451242524 camblock x ep=5
+D 5 1138954039056
+K 6 camblock x 1140458221708 write=3
+R 6 1140848345585 camblock x ep=6
+D 6 1141349492207
+K 7 camblock x 1142873374366 write=3
+R 7 1143305353378 camblock x ep=7
+D 7 1143807265385
+K 8 camblock x 1145315359509 write=3
+R 8 1145602245761 camblock x ep=8
+D 8 1146104988424
+K 9 camblock x 1147609530157 write=3
+R 9 1148012075962 camblock x ep=9
+D 9 1148513408366
+K 10 camblock x 1150016892152 write=3
+R 10 1150439367403 camblock x ep=10
+D 10 1150940193557
+K 11 camblock x 1152446638758 write=3
+R 11 1152620688311 camblock x ep=11
+D 11 1153121201982
+K 12 camblock x 1154623366324 write=3
+R 12 1154736285470 camblock x ep=12
+D 12 1155237308079
+K 13 camblock x 1156739339837 write=3
+R 13 1156973200373 camblock x ep=13
+D 13 1157478358139
+K 14 camblock x 1158980793427 write=3
+R 14 1159112860608 camblock x ep=14
+D 14 1159613272890
+K 15 camblock x 1161117422421 write=3
+R 15 1161374854007 camblock x ep=15
+D 15 1161875278428
+K 16 camblock x 1163377475321 write=3
+R 16 1163885979650 camblock x ep=16
+D 16 1164386271019
+K 17 camblock x 1165888257362 write=3
+R 17 1166206332187 camblock x ep=17
+D 17 1166710211026
+K 18 camblock x 1168222380873 write=3
+R 18 1168365365636 camblock x ep=18
+D 18 1168866291494
+K 19 camblock x 1170377323324 write=3
+R 19 1170796572244 camblock x ep=19
+D 19 1171297308908
+K 20 camblock x 1172799237513 write=3
+R 20 1172977375161 camblock x ep=20
+D 20 1173481129978
+PAR end sup=plms cam_pid=9596956 cam_parent_pid=9478169 cam_parent=plms supervisor_pid=9474071 restarts_cam=20 screen_view_pid=9478176 restarts_screen_view=0
+END 20

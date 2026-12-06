@@ -36,6 +36,16 @@ static const char *SAFE_N[] = {"supervisor", "gear_svc", "cam_drv", "rear_view",
 static volatile sig_atomic_t stop_flag;
 static void on_stop(int s) { (void)s; stop_flag = 1; }
 static int in_list(const char *n, const char **l) { for (; *l; l++) if (!strcmp(n, *l)) return 1; return 0; }
+static int exe_base(int pid, char *out, size_t n) {   /* program name of pid (basename of /proc/<pid>/exefile); 0 or -1 */
+    char path[64], exe[256]; snprintf(path, sizeof(path), "/proc/%d/exefile", pid);
+    int f = open(path, O_RDONLY); if (f < 0) return -1;
+    ssize_t k = read(f, exe, sizeof(exe) - 1); close(f); if (k <= 0) return -1; exe[k] = 0;
+    while (k > 0 && (exe[k - 1] == '\n' || exe[k - 1] == 0)) exe[--k] = 0;
+    const char *bn = strrchr(exe, '/'); snprintf(out, n, "%.63s", bn ? bn + 1 : exe); return 0;
+}
+/* A forked child has its parent's program name until it calls exec (e.g. the supervisor's child that becomes ai_depth), so the name of a
+ * process that starts others (LAUNCH_N) is read again before every sample and the samples go to the name it has at that moment. */
+static const char *LAUNCH_N[] = {"supervisor", "plms", "screen_view", NULL};
 static int cpus(double secs, int iv) {
     enum { MP = 64, MT = 512, MC = 8 };
     struct { int pid, fd, grp; char name[24]; } P[MP]; int np = 0;
@@ -53,11 +63,7 @@ static int cpus(double secs, int iv) {
                 int pid = atoi(e->d_name); if (pid <= 1 || pid == me) continue;
                 int k; for (k = 0; k < np && P[k].pid != pid; k++) { }
                 if (k < np || np >= MP) continue;
-                char path[64], exe[256]; snprintf(path, sizeof(path), "/proc/%d/exefile", pid);
-                int f = open(path, O_RDONLY); if (f < 0) continue;
-                ssize_t n = read(f, exe, sizeof(exe) - 1); close(f); if (n <= 0) continue; exe[n] = 0;
-                while (n > 0 && (exe[n - 1] == '\n' || exe[n - 1] == 0)) exe[--n] = 0;
-                const char *bn = strrchr(exe, '/'); bn = bn ? bn + 1 : exe;
+                char path[64], bn[64]; if (exe_base(pid, bn, sizeof(bn)) < 0) continue;
                 int grp = in_list(bn, AI_N) ? 1 : in_list(bn, SAFE_N) ? 0 : -1; if (grp < 0) continue;
                 snprintf(path, sizeof(path), "/proc/%d/ctl", pid); int fd = open(path, O_RDONLY);
                 if (fd < 0) { snprintf(path, sizeof(path), "/proc/%d/as", pid); fd = open(path, O_RDONLY); }
@@ -68,12 +74,20 @@ static int cpus(double secs, int iv) {
         }
         for (int k = 0; k < np; k++) {
             int got = 0;
+            if (in_list(P[k].name, LAUNCH_N)) {                   /* exec since the last look? then re-classify (other program: dropped) */
+                char bn[64];
+                if (exe_base(P[k].pid, bn, sizeof(bn)) == 0 && strncmp(bn, P[k].name, sizeof(P[k].name) - 1)) {
+                    int grp = in_list(bn, AI_N) ? 1 : in_list(bn, SAFE_N) ? 0 : -1;
+                    if (grp < 0) { close(P[k].fd); P[k] = P[--np]; k--; continue; }
+                    P[k].grp = grp; snprintf(P[k].name, sizeof(P[k].name), "%.23s", bn);
+                }
+            }
             for (int tid = 1;;) {
                 procfs_status st; memset(&st, 0, sizeof(st)); st.tid = tid;
                 if (devctl(P[k].fd, DCMD_PROC_TIDSTATUS, &st, sizeof(st), NULL) != EOK) break;
                 if ((int)st.pid != P[k].pid && st.pid) break;
                 got = 1; int t = (int)st.tid, cpu = st.last_cpu < MC ? st.last_cpu : MC - 1, j;
-                for (j = 0; j < nt && !(T[j].pid == P[k].pid && T[j].tid == t); j++) { }
+                for (j = 0; j < nt && !(T[j].pid == P[k].pid && T[j].tid == t && !strcmp(T[j].name, P[k].name)); j++) { }
                 if (j == nt && nt < MT) { T[nt].pid = P[k].pid; T[nt].tid = t; T[nt].grp = P[k].grp; memcpy(T[nt].name, P[k].name, sizeof(T[nt].name)); memset(T[nt].c, 0, sizeof(T[nt].c)); memset(T[nt].r, 0, sizeof(T[nt].r)); nt++; }
                 int run = st.state == STATE_RUNNING;
                 if (j < MT) { T[j].c[cpu]++; if (run) T[j].r[cpu]++; }

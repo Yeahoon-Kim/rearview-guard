@@ -94,6 +94,14 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
 }
 
 int main(void) {
+    /* C10 CPU pinning: PLMS starts this process with an inherit mask of all CPUs (seen in the kernel samples: the frame thread ran on cores
+     * 2-3 although PLMS itself is on 0-1), so the driver pins itself (runmask and inherit mask) to the safety cores as its first action. Before that (the dynamic loader) it can
+     * run on any core for a moment; a "runmask" key that the PLMS binary knows was not accepted in our configuration tries. */
+    if (rg_pin_on()) {
+        unsigned rm = 0, im = 0;
+        if (rg_runmask(RG_SAFE_MASK, RG_SAFE_MASK, &rm, &im) < 0) perror("cam_drv: runmask");
+        else fprintf(stderr, "cam_drv: pinned to 0x%x (was runmask 0x%x, inherit mask 0x%x)\n", RG_SAFE_MASK, rm, im);
+    }
     set_rr(45);
     C = map_ctl(0);
     const char *cs = getenv("RG_CAM");
@@ -109,13 +117,6 @@ int main(void) {
      * unregistered (no /dev/rg_cam0 = camera dead) until the latch is released. With RG_SUP=builtin the supervisor enforces it. */
     while (C->sup_plms && C->latch_cam && !C->quit) sleep_ns(10000000LL);
     if (C->quit) return 0;                                         /* stack is being stopped */
-    /* C10 CPU pinning: PLMS starts this process with an inherit mask of all CPUs (seen in the kernel samples: the frame thread ran on cores
-     * 2-3 although PLMS itself is on 0-1), so the driver pins itself (runmask and inherit mask) to the safety cores before its threads start. */
-    if (rg_pin_on()) {
-        unsigned rm = 0, im = 0;
-        if (rg_runmask(RG_SAFE_MASK, RG_SAFE_MASK, &rm, &im) < 0) perror("cam_drv: runmask");
-        else fprintf(stderr, "cam_drv: pinned to 0x%x (was runmask 0x%x, inherit mask 0x%x)\n", RG_SAFE_MASK, rm, im);
-    }
     dispatch_t *dpp = dispatch_create();
     resmgr_attr_t ra; resmgr_connect_funcs_t cf; resmgr_io_funcs_t iof; iofunc_attr_t attr;
     memset(&ra, 0, sizeof(ra)); ra.nparts_max = 1; ra.msg_max_size = 512;

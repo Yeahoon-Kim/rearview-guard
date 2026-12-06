@@ -20,9 +20,9 @@ for t in $TESTS; do
   if [ -e "$D" ]; then echo "results/c10/$t exists: not overwritten, skipped"; continue; fi
   echo "== $t $(date -Is)" | tee -a "$OUT/${t}_run.log"
   case $t in
-    test)  RG_AI=on RG_DEPTH=on bash "$RG_DIR/scripts/smoke.sh" "$D" ;;
-    bench) RG_AI=on RG_DEPTH=on bash "$RG_DIR/scripts/bench.sh" 20 "$D" ;;
-    c4)    RG_AI=on RG_DEPTH=on bash "$RG_DIR/scripts/c4.sh" 30 3 "$D" ;;
+    test)  RG_PING=1 RG_AI=on RG_DEPTH=on bash "$RG_DIR/scripts/smoke.sh" "$D" ;;
+    bench) RG_PING=1 RG_AI=on RG_DEPTH=on bash "$RG_DIR/scripts/bench.sh" 20 "$D" ;;
+    c4)    RG_PING=1 RG_AI=on RG_DEPTH=on bash "$RG_DIR/scripts/c4.sh" 30 3 "$D" ;;
     c9)    bash "$RG_DIR/scripts/c9.sh" 30 3 "$D" ;;
     c9c)   bash "$RG_DIR/scripts/c9c.sh" 30 3 "$D" ;;
     c7)    RG_AI=on RG_DEPTH=on bash "$RG_DIR/scripts/c7.sh" 30 3 "$D" ;;
