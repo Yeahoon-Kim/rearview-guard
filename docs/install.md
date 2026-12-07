@@ -36,7 +36,7 @@ QNX Screen output option: by default (`RG_SCREEN=auto`) the rear view is also dr
 
 ## Number of virtual CPUs (`RG_VCPUS`) and core pinning (`RG_PIN`)
 The VM image is always built with 2 vCPUs (`make setup-vm`, mkqnximage `--cpu=2`). `make vm-start` starts it with `RG_VCPUS` vCPUs (default
-**<<DEFAULT>>**, set in `scripts/env.sh`; override per command, e.g. `RG_VCPUS=2 make vm-start`, or `export RG_VCPUS=2`):
+**2**, set in `scripts/env.sh`; override per command, e.g. `RG_VCPUS=2 make vm-start`, or `export RG_VCPUS=2`):
 - `RG_VCPUS` equal to the image value (2): `mkqnximage --run`, exactly as before.
 - Any other value (1 to 4): `scripts/vm.sh` runs mkqnximage's own QEMU command (the `QEMU Command:` line mkqnximage wrote into
   `~/qnxvm/output/run.log`; if there is none yet, the same command built from `~/qnxvm/local/options`) with only `-smp` changed. Changing the

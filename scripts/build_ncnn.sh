@@ -13,6 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DL="${DL:-$HOME/dl}"; QNX_SDP="${QNX_SDP:-$HOME/qnx800}"; NCNN_QNX="${NCNN_QNX:-$HOME/cnnqnx/install-qnx-slim}"
 NCNN_QNX_OMP="${NCNN_QNX_OMP:-$HOME/cnnqnx/install-qnx-omp-slim}"; WHICH="${1:-all}"
+mkdir -p "$(dirname "$NCNN_QNX")" "$(dirname "$NCNN_QNX_OMP")"   # the build logs are written there before cmake creates anything
 SRC="$DL/ncnn/src"
 [ -f "$SRC/CMakeLists.txt" ] || { echo "ERROR: ncnn source not found at $SRC. Run scripts/ai_download.sh first (or set DL)." >&2; exit 1; }
 CMAKE="$(command -v cmake || true)"; [ -n "$CMAKE" ] || CMAKE="$(ls -d "$DL"/cmake/x/cmake-*/bin 2>/dev/null | head -1)/cmake"
