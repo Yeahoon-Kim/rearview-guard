@@ -2,7 +2,12 @@
 
 **A rear-camera safety path on QNX that keeps the picture on time - and honest - when the infotainment software or the camera driver fails.**
 
-Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** of shifting into reverse. Recalls for rear cameras that came up late, froze, or showed old pictures keep happening in the millions of vehicles. This project models one failure pattern: a camera path that shares its fate with the head unit. Rearview Guard is a small reference design plus a measurement kit, running on a QNX 8.0 virtual machine:
+Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** of shifting into reverse. Recalls for rear cameras that came up late, froze, or showed old pictures keep happening in the millions of vehicles. Two recent examples (news reports):
+
+- **Ford, 1,076,138 vehicles** (NHTSA recall 25V315, 2025): a SYNC 4 head-unit software fault can make the rear-camera image freeze, go missing or come late while reversing - [video report (WBNS 10TV)](https://www.youtube.com/watch?v=h7xDNl_AGgU)
+- **Tesla Cybertruck, 27,185 vehicles** (NHTSA recall 24V718, 2024): the rear-camera image could take 6 to 8 seconds to appear, past the 2-second requirement - [video report (WTHR)](https://www.youtube.com/watch?v=EWp5T_ylO9w), [NHTSA recall report](https://static.nhtsa.gov/odi/rcl/2024/RCLRPT-24V718-2751.PDF)
+
+This project models one failure pattern: a camera path that shares its fate with the head unit. Rearview Guard is a small reference design plus a measurement kit, running on a QNX 8.0 virtual machine:
 
 - the camera driver, the gear signal, the rear-view application, the supervisor and the infotainment simulator are **separate QNX processes** (the driver is a resource manager, not kernel code);
 - the rear view shows **only fresh, valid frames** (captured within 200 ms, new sequence number, valid checksum, not black) and otherwise raises a **"camera fault" warning within 500 ms** (measured about 250 ms) instead of showing an old picture;
