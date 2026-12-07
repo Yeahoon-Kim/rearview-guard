@@ -1,0 +1,39 @@
+CPUS ncpu=4 samples=12310 interval_ms=20 seconds=281.0 pin=on safe_mask=0x3 ai_mask=0xc
+CPURUN safety threads_seen=29 samples=7967 cpu0=3869 cpu1=4098 cpu2=0 cpu3=0 outside=0
+CPUGRP safety threads_seen=29 samples=355881 cpu0=171068 cpu1=184787 cpu2=13 cpu3=13 outside=26
+CPURUN ai threads_seen=3 samples=10555 cpu0=0 cpu1=0 cpu2=5239 cpu3=5316 outside=0
+CPUGRP ai threads_seen=3 samples=36759 cpu0=15 cpu1=9 cpu2=18127 cpu3=18608 outside=24
+CPUTHR screen pid=23810076 tid=1 group=safety cpu0=0 cpu1=12310 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=2 group=safety cpu0=9918 cpu1=2390 cpu2=1 cpu3=1 run0=17 run1=23 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=3 group=safety cpu0=9444 cpu1=2866 cpu2=0 cpu3=0 run0=26 run1=11 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=4 group=safety cpu0=0 cpu1=12310 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=5 group=safety cpu0=9863 cpu1=2446 cpu2=1 cpu3=0 run0=17 run1=24 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=6 group=safety cpu0=0 cpu1=12310 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=7 group=safety cpu0=0 cpu1=12310 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=8 group=safety cpu0=0 cpu1=12310 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR vncserv pid=23830563 tid=1 group=safety cpu0=6644 cpu1=5666 cpu2=0 cpu3=0 run0=3 run1=2 run2=0 run3=0
+CPUTHR vncserv pid=23830563 tid=2 group=safety cpu0=6355 cpu1=5946 cpu2=6 cpu3=3 run0=89 run1=82 run2=0 run3=0
+CPUTHR supervisor pid=75726871 tid=1 group=safety cpu0=0 cpu1=12252 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR supervisor pid=75726871 tid=2 group=safety cpu0=6365 cpu1=5887 cpu2=0 cpu3=0 run0=3 run1=2 run2=0 run3=0
+CPUTHR supervisor pid=75726871 tid=3 group=safety cpu0=5923 cpu1=6328 cpu2=1 cpu3=0 run0=9 run1=6 run2=0 run3=0
+CPUTHR gear_svc pid=75730968 tid=1 group=safety cpu0=7062 cpu1=5190 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=75730969 tid=1 group=safety cpu0=12251 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=75730969 tid=2 group=safety cpu0=6135 cpu1=6116 cpu2=0 cpu3=0 run0=0 run1=1 run2=0 run3=0
+CPUTHR plms pid=75730969 tid=3 group=safety cpu0=12251 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=75730969 tid=4 group=safety cpu0=0 cpu1=12251 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=75730969 tid=5 group=safety cpu0=10804 cpu1=1447 cpu2=0 cpu3=0 run0=2 run1=2 run2=0 run3=0
+CPUTHR plms pid=75730969 tid=6 group=safety cpu0=5891 cpu1=6360 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=75730969 tid=7 group=safety cpu0=12251 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR cam_drv pid=75755546 tid=1 group=safety cpu0=6149 cpu1=6103 cpu2=0 cpu3=0 run0=29 run1=19 run2=0 run3=0
+CPUTHR cam_drv pid=75755546 tid=2 group=safety cpu0=6162 cpu1=6090 cpu2=0 cpu3=0 run0=34 run1=23 run2=0 run3=0
+CPUTHR rear_view pid=75730971 tid=1 group=safety cpu0=6276 cpu1=5971 cpu2=2 cpu3=3 run0=41 run1=56 run2=0 run3=0
+CPUTHR rear_view pid=75730971 tid=2 group=safety cpu0=6189 cpu1=6061 cpu2=1 cpu3=1 run0=45 run1=50 run2=0 run3=0
+CPUTHR dist_tx pid=75755549 tid=1 group=safety cpu0=6475 cpu1=5777 cpu2=0 cpu3=0 run0=0 run1=4 run2=0 run3=0
+CPUTHR infotainment pid=75730974 tid=1 group=safety cpu0=5880 cpu1=6368 cpu2=1 cpu3=3 run0=3468 run1=3708 run2=0 run3=0
+CPUTHR screen_view pid=75730976 tid=1 group=safety cpu0=6389 cpu1=5861 cpu2=0 cpu3=2 run0=83 run1=84 run2=0 run3=0
+CPUTHR ai_dist pid=75730978 tid=1 group=ai cpu0=10 cpu1=6 cpu2=6128 cpu3=6108 run0=0 run1=0 run2=1267 run3=1283
+CPUTHR ai_depth pid=75730981 tid=1 group=ai cpu0=5 cpu1=1 cpu2=6106 cpu3=6143 run0=0 run1=0 run2=2076 run3=2076
+CPUTHR ai_depth pid=75730981 tid=2 group=ai cpu0=0 cpu1=2 cpu2=5893 cpu3=6357 run0=0 run1=0 run2=1896 run3=1957
+CPUTHR can_vloop pid=75730982 tid=1 group=safety cpu0=6391 cpu1=5861 cpu2=0 cpu3=0 run0=3 run1=1 run2=0 run3=0
+CPUVIOL ai_on_safety_cores=0 safety_on_ai_cores=0
+CPUVIOL_ALLSTATES ai_on_safety_cores=24 safety_on_ai_cores=26

@@ -1,0 +1,125 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=c4 sup=plms fault=crash_auto timing=B n=30 seed=207 fresh_ms=200 warn_after_ms=250 probe_ms=100 stall_ms=300
+PAR start sup=plms cam_pid=43249690 cam_parent_pid=43229209 cam_parent=plms supervisor_pid=43225111 restarts_cam=0 screen_view_pid=43229216 restarts_screen_view=0
+R 1 6034530812524 crash_auto B ep=1
+K 1 crash_auto B 6035334557765 healthy=1 write=0
+D 1 6036836805865
+EP 1 crash_auto B K=6035334557765 R=6034530537424 d=800000000 healthy=1 detect=0 kill=0 death=6033737987350 restarts_cam=2 view_alive=1
+R 2 6038120696745 crash_auto B ep=2
+K 2 crash_auto B 6038921493507 healthy=1 write=0
+D 2 6040422671071
+EP 2 crash_auto B K=6038921493507 R=6038120534417 d=800000000 healthy=1 detect=0 kill=0 death=6038952107793 restarts_cam=4 view_alive=1
+R 3 6041688615862 crash_auto B ep=3
+K 3 crash_auto B 6042489482901 healthy=1 write=0
+D 3 6043990530464
+EP 3 crash_auto B K=6042489482901 R=6041688500043 d=800000000 healthy=1 detect=0 kill=0 death=6040861432730 restarts_cam=6 view_alive=1
+R 4 6045280625550 crash_auto B ep=4
+K 4 crash_auto B 6046085677205 healthy=1 write=0
+D 4 6047586671224
+EP 4 crash_auto B K=6046085677205 R=6045280524275 d=800000000 healthy=1 detect=0 kill=0 death=6044402402681 restarts_cam=8 view_alive=1
+R 5 6048871594649 crash_auto B ep=5
+K 5 crash_auto B 6049672591864 healthy=1 write=0
+D 5 6051173576901
+EP 5 crash_auto B K=6049672591864 R=6048871550958 d=800000000 healthy=1 detect=0 kill=0 death=6048009340089 restarts_cam=10 view_alive=1
+R 6 6052481584444 crash_auto B ep=6
+K 6 crash_auto B 6053290348757 healthy=1 write=0
+D 6 6054791870229
+EP 6 crash_auto B K=6053290348757 R=6052481527966 d=800000000 healthy=1 detect=0 kill=0 death=6051588410492 restarts_cam=12 view_alive=1
+R 7 6056077625676 crash_auto B ep=7
+K 7 crash_auto B 6056878443024 healthy=1 write=0
+D 7 6058379462425
+EP 7 crash_auto B K=6056878443024 R=6056077508467 d=800000000 healthy=1 detect=0 kill=0 death=6055210425938 restarts_cam=14 view_alive=1
+R 8 6059663999918 crash_auto B ep=8
+K 8 crash_auto B 6060466709624 healthy=1 write=0
+D 8 6061967540874
+EP 8 crash_auto B K=6060466709624 R=6059663953967 d=800000000 healthy=1 detect=0 kill=0 death=6060487850598 restarts_cam=16 view_alive=1
+R 9 6063255702937 crash_auto B ep=9
+K 9 crash_auto B 6064056507924 healthy=1 write=0
+D 9 6065558502458
+EP 9 crash_auto B K=6064056507924 R=6063255467928 d=800000000 healthy=1 detect=0 kill=0 death=6062402415539 restarts_cam=18 view_alive=1
+R 10 6066859783291 crash_auto B ep=10
+K 10 crash_auto B 6067670076702 healthy=1 write=0
+D 10 6069170487355
+EP 10 crash_auto B K=6067670076702 R=6066853526238 d=800000000 healthy=1 detect=0 kill=0 death=6065972451307 restarts_cam=20 view_alive=1
+R 11 6070445522851 crash_auto B ep=11
+K 11 crash_auto B 6071246939137 healthy=1 write=0
+D 11 6072747756302
+EP 11 crash_auto B K=6071246939137 R=6070445451426 d=800000000 healthy=1 detect=0 kill=0 death=6069606441779 restarts_cam=22 view_alive=1
+R 12 6073962648097 crash_auto B ep=12
+K 12 crash_auto B 6074763675924 healthy=1 write=0
+D 12 6076264591233
+EP 12 crash_auto B K=6074763675924 R=6073962517504 d=800000000 healthy=1 detect=0 kill=0 death=6073162980332 restarts_cam=24 view_alive=1
+R 13 6077476506532 crash_auto B ep=13
+K 13 crash_auto B 6078285615411 healthy=1 write=0
+D 13 6079786525392
+EP 13 crash_auto B K=6078285615411 R=6077476417226 d=800000000 healthy=1 detect=0 kill=0 death=6076685768503 restarts_cam=26 view_alive=1
+R 14 6081003686022 crash_auto B ep=14
+K 14 crash_auto B 6081809463444 healthy=1 write=0
+D 14 6083318482171
+EP 14 crash_auto B K=6081809463444 R=6081003552349 d=800000000 healthy=1 detect=0 kill=0 death=6080230421460 restarts_cam=28 view_alive=1
+R 15 6084630736543 crash_auto B ep=15
+K 15 crash_auto B 6085434582629 healthy=1 write=0
+D 15 6086935467071
+EP 15 crash_auto B K=6085434582629 R=6084630608104 d=800000000 healthy=1 detect=0 kill=0 death=6085464739332 restarts_cam=30 view_alive=1
+R 16 6088196665885 crash_auto B ep=16
+K 16 crash_auto B 6089000219058 healthy=1 write=0
+D 16 6090500463769
+EP 16 crash_auto B K=6089000219058 R=6088196597418 d=800000000 healthy=1 detect=0 kill=0 death=6087351439531 restarts_cam=32 view_alive=1
+R 17 6091727664753 crash_auto B ep=17
+K 17 crash_auto B 6092530751747 healthy=1 write=0
+D 17 6094031531372
+EP 17 crash_auto B K=6092530751747 R=6091727542033 d=800000000 healthy=1 detect=0 kill=0 death=6090941956349 restarts_cam=34 view_alive=1
+R 18 6095334527253 crash_auto B ep=18
+K 18 crash_auto B 6096138254337 healthy=1 write=0
+D 18 6097639958108
+EP 18 crash_auto B K=6096138254337 R=6095334439034 d=800000000 healthy=1 detect=0 kill=0 death=6096174633125 restarts_cam=36 view_alive=1
+R 19 6098941603356 crash_auto B ep=19
+K 19 crash_auto B 6099742430155 healthy=1 write=0
+D 19 6101244386347
+EP 19 crash_auto B K=6099742430155 R=6098941490497 d=800000000 healthy=1 detect=0 kill=0 death=6098050464899 restarts_cam=38 view_alive=1
+R 20 6102565680102 crash_auto B ep=20
+K 20 crash_auto B 6103370190914 healthy=1 write=0
+D 20 6104879639934
+EP 20 crash_auto B K=6103370190914 R=6102565542099 d=800000000 healthy=1 detect=0 kill=0 death=6101675409120 restarts_cam=40 view_alive=1
+R 21 6106164641855 crash_auto B ep=21
+K 21 crash_auto B 6106965473661 healthy=1 write=0
+D 21 6108469436888
+EP 21 crash_auto B K=6106965473661 R=6106164501439 d=800000000 healthy=1 detect=0 kill=0 death=6106986680876 restarts_cam=42 view_alive=1
+R 22 6109774840872 crash_auto B ep=22
+K 22 crash_auto B 6110575830073 healthy=1 write=0
+D 22 6112076469898
+EP 22 crash_auto B K=6110575830073 R=6109774624734 d=800000000 healthy=1 detect=0 kill=0 death=6110589473514 restarts_cam=44 view_alive=1
+R 23 6113411833250 crash_auto B ep=23
+K 23 crash_auto B 6114220952183 healthy=1 write=0
+D 23 6115726988654
+EP 23 crash_auto B K=6114220952183 R=6113411411691 d=800000000 healthy=1 detect=0 kill=0 death=6112558645268 restarts_cam=46 view_alive=1
+R 24 6117003732145 crash_auto B ep=24
+K 24 crash_auto B 6117804602597 healthy=1 write=0
+D 24 6119305980472
+EP 24 crash_auto B K=6117804602597 R=6117003552360 d=800000000 healthy=1 detect=0 kill=0 death=6116173458710 restarts_cam=48 view_alive=1
+R 25 6120618735734 crash_auto B ep=25
+K 25 crash_auto B 6121419498700 healthy=1 write=0
+D 25 6122920652625
+EP 25 crash_auto B K=6121419498700 R=6120618533555 d=800000000 healthy=1 detect=0 kill=0 death=6119750316180 restarts_cam=50 view_alive=1
+R 26 6124212242207 crash_auto B ep=26
+K 26 crash_auto B 6125017136677 healthy=1 write=0
+D 26 6126526044167
+EP 26 crash_auto B K=6125017136677 R=6124212133686 d=800000000 healthy=1 detect=0 kill=0 death=6123389075774 restarts_cam=52 view_alive=1
+R 27 6127800498129 crash_auto B ep=27
+K 27 crash_auto B 6128601509228 healthy=1 write=0
+D 27 6130105336727
+EP 27 crash_auto B K=6128601509228 R=6127800448008 d=800000000 healthy=1 detect=0 kill=0 death=6126945423390 restarts_cam=54 view_alive=1
+R 28 6131403908691 crash_auto B ep=28
+K 28 crash_auto B 6132204899897 healthy=1 write=0
+D 28 6133724261046
+EP 28 crash_auto B K=6132204899897 R=6131403522010 d=800000000 healthy=1 detect=0 kill=0 death=6130521260237 restarts_cam=56 view_alive=1
+R 29 6134985537691 crash_auto B ep=29
+K 29 crash_auto B 6135794782419 healthy=1 write=0
+D 29 6137295707204
+EP 29 crash_auto B K=6135794782419 R=6134985468911 d=800000000 healthy=1 detect=0 kill=0 death=6134144015476 restarts_cam=58 view_alive=1
+R 30 6138558126027 crash_auto B ep=30
+K 30 crash_auto B 6139358740526 healthy=1 write=0
+D 30 6140859734148
+EP 30 crash_auto B K=6139358740526 R=6138557022824 d=800000000 healthy=1 detect=0 kill=0 death=6139385784799 restarts_cam=60 view_alive=1
+PAR end sup=plms cam_pid=43511834 cam_parent_pid=43229209 cam_parent=plms supervisor_pid=43225111 restarts_cam=60 screen_view_pid=43229216 restarts_screen_view=0
+END 30

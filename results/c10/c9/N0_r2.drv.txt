@@ -1,0 +1,217 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=c9 cond=none n=30 seed=229 sup=plms ai_env=off stale_ms=500 window=0.2-3.0s cam=raw:/data/home/root/rg/ai/photo.raw
+PAR start sup=plms cam_pid=56664090 cam_parent_pid=56643609 cam_parent=plms supervisor_pid=56639511 restarts_cam=0 screen_view_pid=56643616 restarts_screen_view=0
+AI mode=0 pid_ai=0 pid_tx=0
+R 1 9358845098011 none P1 ep=1
+K 1 none P1 9360045665171 healthy=1 ai_ok=0 nres=0
+D 1 9361247054274
+K 1 none P2 9362248682632 healthy=1 ai_ok=0
+R 2 9364338664649 none P2 ep=1
+D 2 9366839666506
+EP 1 none ai=0 K1=9360045665171 K2=9362248682632 R2=9364338602865 d=2089852595 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 3 9368645746388 none P1 ep=2
+K 2 none P1 9369846639456 healthy=1 ai_ok=0 nres=0
+D 3 9371047711347
+K 2 none P2 9372050739823 healthy=1 ai_ok=0
+R 4 9374686699905 none P2 ep=2
+D 4 9377187725765
+EP 2 none ai=0 K1=9369846639456 K2=9372050739823 R2=9374686637346 d=2635035248 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 5 9378993666329 none P1 ep=3
+K 3 none P1 9380194614251 healthy=1 ai_ok=0 nres=0
+D 5 9381395795421
+K 3 none P2 9382397658964 healthy=1 ai_ok=0
+R 6 9383111782572 none P2 ep=3
+D 6 9385612739978
+EP 3 none ai=0 K1=9380194614251 K2=9382397658964 R2=9383111717134 d=713821832 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 7 9387418808628 none P1 ep=4
+K 4 none P1 9388619693486 healthy=1 ai_ok=0 nres=0
+D 7 9389820724711
+K 4 none P2 9390822697517 healthy=1 ai_ok=0
+R 8 9392472781705 none P2 ep=4
+D 8 9394973715249
+EP 4 none ai=0 K1=9388619693486 K2=9390822697517 R2=9392472705267 d=1648237556 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 9 9396779726444 none P1 ep=5
+K 5 none P1 9397980624910 healthy=1 ai_ok=0 nres=0
+D 9 9399181959854
+K 5 none P2 9400183700739 healthy=1 ai_ok=0
+R 10 9402242733995 none P2 ep=5
+D 10 9404743839316
+EP 5 none ai=0 K1=9397980624910 K2=9400183700739 R2=9402242645833 d=2058064516 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 11 9406549761217 none P1 ep=6
+K 6 none P1 9407750673316 healthy=1 ai_ok=0 nres=0
+D 11 9408951901206
+K 6 none P2 9409953677623 healthy=1 ai_ok=0
+R 12 9411691916494 none P2 ep=6
+D 12 9414192712062
+EP 6 none ai=0 K1=9407750673316 K2=9409953677623 R2=9411691748763 d=1736167485 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 13 9415998779256 none P1 ep=7
+K 7 none P1 9417199672598 healthy=1 ai_ok=0 nres=0
+D 13 9418400684506
+K 7 none P2 9419402618767 healthy=1 ai_ok=0
+R 14 9420070754297 none P2 ep=7
+D 14 9422571694142
+EP 7 none ai=0 K1=9417199672598 K2=9419402618767 R2=9420070677931 d=667592394 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 15 9424377834193 none P1 ep=8
+K 8 none P1 9425578619116 healthy=1 ai_ok=0 nres=0
+D 15 9426779781006
+K 8 none P2 9427781620045 healthy=1 ai_ok=0
+R 16 9429352799802 none P2 ep=8
+D 16 9431853895528
+EP 8 none ai=0 K1=9425578619116 K2=9427781620045 R2=9429352707374 d=1569109164 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 17 9433659839439 none P1 ep=9
+K 9 none P1 9434860986763 healthy=1 ai_ok=0 nres=0
+D 17 9436061737084
+K 9 none P2 9437063910550 healthy=1 ai_ok=0
+R 18 9439933771956 none P2 ep=9
+D 18 9442434811822
+EP 9 none ai=0 K1=9434860986763 K2=9437063910550 R2=9439933675237 d=2869685964 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 19 9444240691888 none P1 ep=10
+K 10 none P1 9445441607765 healthy=1 ai_ok=0 nres=0
+D 19 9446642650929
+K 10 none P2 9447644671905 healthy=1 ai_ok=0
+R 20 9447960712802 none P2 ep=10
+D 20 9450461749114
+EP 10 none ai=0 K1=9445441607765 K2=9447644671905 R2=9447960670665 d=314419995 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 21 9452267697531 none P1 ep=11
+K 11 none P1 9453468647714 healthy=1 ai_ok=0 nres=0
+D 21 9454669722183
+K 11 none P2 9455671880254 healthy=1 ai_ok=0
+R 22 9458391673431 none P2 ep=11
+D 22 9460892771063
+EP 11 none ai=0 K1=9453468647714 K2=9455671880254 R2=9458391607783 d=2718008972 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 23 9462693767945 none P1 ep=12
+K 12 none P1 9463894631149 healthy=1 ai_ok=0 nres=0
+D 23 9465095728354
+K 12 none P2 9466097716846 healthy=1 ai_ok=0
+R 24 9469087738293 none P2 ep=12
+D 24 9471588683842
+EP 12 none ai=0 K1=9463894631149 K2=9466097716846 R2=9469087674946 d=2988293099 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 25 9473394720315 none P1 ep=13
+K 13 none P1 9474595690073 healthy=1 ai_ok=0 nres=0
+D 25 9475796704090
+K 13 none P2 9476798693154 healthy=1 ai_ok=0
+R 26 9477291759205 none P2 ep=13
+D 26 9479792734713
+EP 13 none ai=0 K1=9474595690073 K2=9476798693154 R2=9477291709781 d=492757957 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 27 9481598697573 none P1 ep=14
+K 14 none P1 9482799732315 healthy=1 ai_ok=0 nres=0
+D 27 9484000754426
+K 14 none P2 9485002637017 healthy=1 ai_ok=0
+R 28 9486287655261 none P2 ep=14
+D 28 9488788715240
+EP 14 none ai=0 K1=9482799732315 K2=9485002637017 R2=9486287616333 d=1283870967 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 29 9490594675156 none P1 ep=15
+K 15 none P1 9491795672647 healthy=1 ai_ok=0 nres=0
+D 29 9492996775617
+K 15 none P2 9493998619565 healthy=1 ai_ok=0
+R 30 9495548682251 none P2 ep=15
+D 30 9498049904727
+EP 15 none ai=0 K1=9491795672647 K2=9493998619565 R2=9495548623743 d=1549967955 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 31 9499855712594 none P1 ep=16
+K 16 none P1 9501056729139 healthy=1 ai_ok=0 nres=0
+D 31 9502257701203
+K 16 none P2 9503259626609 healthy=1 ai_ok=0
+R 32 9505041746253 none P2 ep=16
+D 32 9507542705931
+EP 16 none ai=0 K1=9501056729139 K2=9503259626609 R2=9505041665329 d=1781456953 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 33 9509348687529 none P1 ep=17
+K 17 none P1 9510549726006 healthy=1 ai_ok=0 nres=0
+D 33 9511750735021
+K 17 none P2 9512752672037 healthy=1 ai_ok=0
+R 34 9513290852582 none P2 ep=17
+D 34 9515791829343
+EP 17 none ai=0 K1=9510549726006 K2=9512752672037 R2=9513290713947 d=536509292 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 35 9517598881479 none P1 ep=18
+K 18 none P1 9518799692036 healthy=1 ai_ok=0 nres=0
+D 35 9520000657478
+K 18 none P2 9521002644732 healthy=1 ai_ok=0
+R 36 9522638881039 none P2 ep=18
+D 36 9525139713542
+EP 18 none ai=0 K1=9518799692036 K2=9521002644732 R2=9522638639518 d=1634138004 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 37 9526941667948 none P1 ep=19
+K 19 none P1 9528142667928 healthy=1 ai_ok=0 nres=0
+D 37 9529343730960
+K 19 none P2 9530345714644 healthy=1 ai_ok=0
+R 38 9532853969624 none P2 ep=19
+D 38 9535354714219
+EP 19 none ai=0 K1=9528142667928 K2=9530345714644 R2=9532853766057 d=2507712027 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 39 9537156677229 none P1 ep=20
+K 20 none P1 9538357892085 healthy=1 ai_ok=0 nres=0
+D 39 9539558690005
+K 20 none P2 9540560692178 healthy=1 ai_ok=0
+R 40 9542953741677 none P2 ep=20
+D 40 9545454748552
+EP 20 none ai=0 K1=9538357892085 K2=9540560692178 R2=9542953679718 d=2391241187 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 41 9547260708722 none P1 ep=21
+K 21 none P1 9548461654120 healthy=1 ai_ok=0 nres=0
+D 41 9549662711959
+K 21 none P2 9550664642735 healthy=1 ai_ok=0
+R 42 9553227741542 none P2 ep=21
+D 42 9555728776148
+EP 21 none ai=0 K1=9548461654120 K2=9550664642735 R2=9553227658157 d=2561803033 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 43 9557534915971 none P1 ep=22
+K 22 none P1 9558735745102 healthy=1 ai_ok=0 nres=0
+D 43 9559936749801
+K 22 none P2 9560938719460 healthy=1 ai_ok=0
+R 44 9563363842586 none P2 ep=22
+D 44 9565864788663
+EP 22 none ai=0 K1=9558735745102 K2=9560938719460 R2=9563363657256 d=2424140140 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 45 9567670864079 none P1 ep=23
+K 23 none P1 9568871678157 healthy=1 ai_ok=0 nres=0
+D 45 9570072783363
+K 23 none P2 9571074824946 healthy=1 ai_ok=0
+R 46 9573369679255 none P2 ep=23
+D 46 9575871667578
+EP 23 none ai=0 K1=9568871678157 K2=9571074824946 R2=9573369636610 d=2293569750 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 47 9577671771856 none P1 ep=24
+K 24 none P1 9578872656003 healthy=1 ai_ok=0 nres=0
+D 47 9580073807439
+K 24 none P2 9581075660799 healthy=1 ai_ok=0
+R 48 9583377738479 none P2 ep=24
+D 48 9585878708362
+EP 24 none ai=0 K1=9578872656003 K2=9581075660799 R2=9583377695531 d=2300491348 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 49 9587684784452 none P1 ep=25
+K 25 none P1 9588885630428 healthy=1 ai_ok=0 nres=0
+D 49 9590086752972
+K 25 none P2 9591088692304 healthy=1 ai_ok=0
+R 50 9591598773046 none P2 ep=25
+D 50 9594099723985
+EP 25 none ai=0 K1=9588885630428 K2=9591088692304 R2=9591598704013 d=508908352 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 51 9595905689438 none P1 ep=26
+K 26 none P1 9597106871123 healthy=1 ai_ok=0 nres=0
+D 51 9598307701051
+K 26 none P2 9599309840492 healthy=1 ai_ok=0
+R 52 9599575739399 none P2 ep=26
+D 52 9602076729130
+EP 26 none ai=0 K1=9597106871123 K2=9599309840492 R2=9599575656886 d=264003418 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 53 9603882831907 none P1 ep=27
+K 27 none P1 9605083697497 healthy=1 ai_ok=0 nres=0
+D 53 9606284702472
+K 27 none P2 9607286720445 healthy=1 ai_ok=0
+R 54 9608777702049 none P2 ep=27
+D 54 9611278697310
+EP 27 none ai=0 K1=9605083697497 K2=9607286720445 R2=9608777642856 d=1489980773 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 55 9613084734502 none P1 ep=28
+K 28 none P1 9614285700709 healthy=1 ai_ok=0 nres=0
+D 55 9615486855595
+K 28 none P2 9616488675159 healthy=1 ai_ok=0
+R 56 9617665959931 none P2 ep=28
+D 56 9620166778244
+EP 28 none ai=0 K1=9614285700709 K2=9616488675159 R2=9617665730599 d=1176543473 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 57 9621973707998 none P1 ep=29
+K 29 none P1 9623174704568 healthy=1 ai_ok=0 nres=0
+D 57 9624375713809
+K 29 none P2 9625377739881 healthy=1 ai_ok=0
+R 58 9626283792747 none P2 ep=29
+D 58 9628784983084
+EP 29 none ai=0 K1=9623174704568 K2=9625377739881 R2=9626283687697 d=904721213 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+R 59 9630590742327 none P1 ep=30
+K 30 none P1 9631791668234 healthy=1 ai_ok=0 nres=0
+D 59 9632992793187
+K 30 none P2 9633994674964 healthy=1 ai_ok=0
+R 60 9635493661377 none P2 ep=30
+D 60 9637994862792
+EP 30 none ai=0 K1=9631791668234 K2=9633994674964 R2=9635493612760 d=1498269600 ack1=-1 ack2=-1 mem_mb1=0 mem_mb2=0 spin_prio1=0 spin_prio2=0 rs_ai=0 rs_view=0 ai_wd_kill=0 view_same=1 view_alive=1 sup_alive=1
+AIEND restarts_ai=0 restarts_tx=0 n_results=0
+PAR end sup=plms cam_pid=56664090 cam_parent_pid=56643609 cam_parent=plms supervisor_pid=56639511 restarts_cam=0 screen_view_pid=56643616 restarts_screen_view=0
+END 60

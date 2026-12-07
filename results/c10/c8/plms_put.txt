@@ -1,0 +1,2 @@
+plms_dry_run_rc=0
+PLMS copied to 192.168.122.168:/data/home/root/rg (configuration dry run OK)

@@ -1,0 +1,46 @@
+== c7 2026-12-07T06:11:56+09:00
+cam_drvsupervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+A_r1 rc=0 R=30 rows=4688
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+B_r1 rc=0 R=30 rows=3475
+cam_drv:supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+ pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+C_r1 rc=0 R=30 rows=4672
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+A_r2 rc=0 R=30 rows=4644
+cam_drv: pinned to 0x3 (was runmasksupervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+ 0xf, inherit mask 0xf)
+B_r2 rc=0 R=30 rows=3341
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+C_r2 rc=0 R=30 rows=4610
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+A_r3 rc=0 R=30 rows=4638
+supervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+B_r3 rc=0 R=30 rows=3297
+cam_drv: pinned to 0x3 (was runmasksupervisor: CPU pinning on (4 CPUs): safety path cores 0-1 (mask 0x3), ai_dist / ai_depth cores 2-3 (mask 0xc)
+ 0xf, inherit mask 0xf)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+cam_drv: pinned to 0x3 (was runmask 0xf, inherit mask 0xf)
+C_r3 rc=0 R=30 rows=4248
+| variant | R events | T_img <= 2.0 s | p50 ms | p99 ms | max ms | no image | frame gap max: p50 / max ms | stale frames | bad frames | cam_drv restarts | rear_view lost | supervisor lost | hog exit != 0 / killed by harness | VM ping gap: max s (per run) | VM unresponsive total s (gaps > 0.5 s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A: priority 10 (control) | 90 | **90/90 = 100.0%** | 5.0 | 9.1 | 9.7 | 0 | 40 / 53 | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.2, 0.2, 0.2 | 0.0 |
+| B: priority 45, uncapped (negative control) | 90 | **70/90 = 77.8%** | 1224.3 | 2469.2 | 2495.0 | 4 | 38 / 45 | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.2, 0.2, 0.2 | 0.0 |
+| C: priority 45 + SCHED_SPORADIC 30 ms / 100 ms, low 10 | 90 | **89/90 = 98.9%** | 17.1 | 1235.0 | 2335.3 | 0 | 63 / 1044 | 0 | 0 | 3 | 0 | 0 | 3 / 4 | 0.2, 0.2, 1.4 | 7.4 |
+
+- hog A: variant=A policy="SCHED_RR prio 10" cpus=4 threads=4 err=0 ms=3000
+- hog B: variant=B policy="SCHED_RR prio 45 uncapped" cpus=4 threads=4 err=0 ms=3000
+- hog C: variant=C policy="SCHED_SPORADIC prio 45 budget 30ms/100ms low 10" cpus=4 threads=4 err=0 ms=3000
+- B failures by R delay after load start d: 20 events, d from 0.20 to 0.89 s (the load stops itself at 3.0 s, so R with d >= about 1.0 s can still get a picture within 2.0 s)
+- host watchdog events (vm_events.txt): none
+
+C7-1 (C >= 99%): FAIL | C7-2 (B < 99%, test can discriminate): PASS | C7-3 (A >= 99%): PASS
+Claim rule (C7-1 and C7-2): NOT met - no claim that the budget cap protects the rear view
+== c7 done 2026-12-07T06:42:35+09:00 rc=0

@@ -1,0 +1,39 @@
+CPUS ncpu=4 samples=12642 interval_ms=20 seconds=280.1 pin=on safe_mask=0x3 ai_mask=0xc
+CPURUN safety threads_seen=29 samples=8299 cpu0=4023 cpu1=4276 cpu2=0 cpu3=0 outside=0
+CPUGRP safety threads_seen=29 samples=365528 cpu0=141407 cpu1=224101 cpu2=8 cpu3=12 outside=20
+CPURUN ai threads_seen=3 samples=11339 cpu0=1 cpu1=0 cpu2=5707 cpu3=5631 outside=1
+CPUGRP ai threads_seen=3 samples=37757 cpu0=4 cpu1=4 cpu2=19132 cpu3=18617 outside=8
+CPUTHR screen pid=23810076 tid=1 group=safety cpu0=0 cpu1=12642 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=2 group=safety cpu0=10290 cpu1=2351 cpu2=0 cpu3=1 run0=10 run1=13 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=3 group=safety cpu0=11143 cpu1=1498 cpu2=1 cpu3=0 run0=41 run1=21 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=4 group=safety cpu0=0 cpu1=12642 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=5 group=safety cpu0=10421 cpu1=2221 cpu2=0 cpu3=0 run0=7 run1=9 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=6 group=safety cpu0=0 cpu1=12642 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=7 group=safety cpu0=0 cpu1=12642 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen pid=23810076 tid=8 group=safety cpu0=0 cpu1=12642 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR vncserv pid=23830563 tid=1 group=safety cpu0=5826 cpu1=6816 cpu2=0 cpu3=0 run0=1 run1=0 run2=0 run3=0
+CPUTHR vncserv pid=23830563 tid=2 group=safety cpu0=6379 cpu1=6257 cpu2=5 cpu3=1 run0=94 run1=79 run2=0 run3=0
+CPUTHR supervisor pid=81883159 tid=1 group=safety cpu0=0 cpu1=12585 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR supervisor pid=81883159 tid=2 group=safety cpu0=6052 cpu1=6528 cpu2=0 cpu3=5 run0=2 run1=2 run2=0 run3=0
+CPUTHR supervisor pid=81883159 tid=3 group=safety cpu0=6232 cpu1=6353 cpu2=0 cpu3=0 run0=7 run1=1 run2=0 run3=0
+CPUTHR gear_svc pid=81887256 tid=1 group=safety cpu0=6801 cpu1=5784 cpu2=0 cpu3=0 run0=1 run1=0 run2=0 run3=0
+CPUTHR plms pid=81887257 tid=1 group=safety cpu0=0 cpu1=12584 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=81887257 tid=2 group=safety cpu0=7250 cpu1=5334 cpu2=0 cpu3=0 run0=1 run1=0 run2=0 run3=0
+CPUTHR plms pid=81887257 tid=3 group=safety cpu0=0 cpu1=12584 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=81887257 tid=4 group=safety cpu0=12584 cpu1=0 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR plms pid=81887257 tid=5 group=safety cpu0=1197 cpu1=11387 cpu2=0 cpu3=0 run0=1 run1=4 run2=0 run3=0
+CPUTHR plms pid=81887257 tid=6 group=safety cpu0=7251 cpu1=5333 cpu2=0 cpu3=0 run0=1 run1=0 run2=0 run3=0
+CPUTHR plms pid=81887257 tid=7 group=safety cpu0=0 cpu1=12584 cpu2=0 cpu3=0 run0=0 run1=0 run2=0 run3=0
+CPUTHR screen_view pid=81891354 tid=1 group=safety cpu0=6281 cpu1=6303 cpu2=0 cpu3=1 run0=48 run1=65 run2=0 run3=0
+CPUTHR rear_view pid=81887259 tid=1 group=safety cpu0=6280 cpu1=6300 cpu2=1 cpu3=4 run0=51 run1=41 run2=0 run3=0
+CPUTHR rear_view pid=81887259 tid=2 group=safety cpu0=6236 cpu1=6348 cpu2=1 cpu3=0 run0=61 run1=43 run2=0 run3=0
+CPUTHR cam_drv pid=81911837 tid=1 group=safety cpu0=5778 cpu1=6807 cpu2=0 cpu3=0 run0=17 run1=20 run2=0 run3=0
+CPUTHR cam_drv pid=81911837 tid=2 group=safety cpu0=6622 cpu1=5963 cpu2=0 cpu3=0 run0=15 run1=24 run2=0 run3=0
+CPUTHR infotainment pid=81887262 tid=1 group=safety cpu0=6093 cpu1=6492 cpu2=0 cpu3=0 run0=3663 run1=3952 run2=0 run3=0
+CPUTHR dist_tx pid=81920031 tid=1 group=safety cpu0=6334 cpu1=6251 cpu2=0 cpu3=0 run0=1 run1=2 run2=0 run3=0
+CPUTHR ai_dist pid=81891361 tid=1 group=ai cpu0=2 cpu1=2 cpu2=6255 cpu3=6326 run0=0 run1=0 run2=1215 run3=1188
+CPUTHR ai_depth pid=81891362 tid=1 group=ai cpu0=2 cpu1=2 cpu2=6224 cpu3=6359 run0=1 run1=0 run2=2300 run3=2270
+CPUTHR ai_depth pid=81891362 tid=2 group=ai cpu0=0 cpu1=0 cpu2=6653 cpu3=5932 run0=0 run1=0 run2=2192 run3=2173
+CPUTHR can_vloop pid=81891364 tid=1 group=safety cpu0=6357 cpu1=6228 cpu2=0 cpu3=0 run0=1 run1=0 run2=0 run3=0
+CPUVIOL ai_on_safety_cores=1 safety_on_ai_cores=0
+CPUVIOL_ALLSTATES ai_on_safety_cores=8 safety_on_ai_cores=20

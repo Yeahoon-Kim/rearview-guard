@@ -1,0 +1,125 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=c4 sup=plms fault=corrupt timing=B n=30 seed=307 fresh_ms=200 warn_after_ms=250 probe_ms=100 stall_ms=300
+PAR start sup=plms cam_pid=48459806 cam_parent_pid=48435225 cam_parent=plms supervisor_pid=48431127 restarts_cam=0 screen_view_pid=48435232 restarts_screen_view=0
+R 1 7137195705838 corrupt B ep=1
+K 1 corrupt B 7137996584016 healthy=1 write=3
+D 1 7139497625687
+EP 1 corrupt B K=7137996584016 R=7137195541113 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=1 view_alive=1
+R 2 7140734538325 corrupt B ep=2
+K 2 corrupt B 7141535496995 healthy=1 write=3
+D 2 7143036547467
+EP 2 corrupt B K=7141535496995 R=7140734496694 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=2 view_alive=1
+R 3 7144273693420 corrupt B ep=3
+K 3 corrupt B 7145074696599 healthy=1 write=3
+D 3 7146575552514
+EP 3 corrupt B K=7145074696599 R=7144273591192 d=800000000 healthy=1 detect=0 kill=0 death=7143439586340 restarts_cam=3 view_alive=1
+R 4 7147806880999 corrupt B ep=4
+K 4 corrupt B 7148607546429 healthy=1 write=3
+D 4 7150109317163
+EP 4 corrupt B K=7148607546429 R=7147806655920 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=4 view_alive=1
+R 5 7151345854411 corrupt B ep=5
+K 5 corrupt B 7152146876493 healthy=1 write=3
+D 5 7153647770420
+EP 5 corrupt B K=7152146876493 R=7151345561434 d=800000000 healthy=1 detect=0 kill=0 death=7150513891707 restarts_cam=5 view_alive=1
+R 6 7154878535187 corrupt B ep=6
+K 6 corrupt B 7155679661476 healthy=1 write=3
+D 6 7157180602048
+EP 6 corrupt B K=7155679661476 R=7154878468747 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=6 view_alive=1
+R 7 7158411604989 corrupt B ep=7
+K 7 corrupt B 7159212653353 healthy=1 write=3
+D 7 7160713827076
+EP 7 corrupt B K=7159212653353 R=7158411562535 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=7 view_alive=1
+R 8 7161951547395 corrupt B ep=8
+K 8 corrupt B 7162754063483 healthy=1 write=3
+D 8 7164254607198
+EP 8 corrupt B K=7162754063483 R=7161951481102 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=8 view_alive=1
+R 9 7165485805377 corrupt B ep=9
+K 9 corrupt B 7166286529514 healthy=1 write=3
+D 9 7167787689040
+EP 9 corrupt B K=7166286529514 R=7165485709989 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=9 view_alive=1
+R 10 7169024715335 corrupt B ep=10
+K 10 corrupt B 7169825553505 healthy=1 write=3
+D 10 7171326641468
+EP 10 corrupt B K=7169825553505 R=7169024572376 d=800000000 healthy=1 detect=0 kill=0 death=7168191492877 restarts_cam=10 view_alive=1
+R 11 7172557688262 corrupt B ep=11
+K 11 corrupt B 7173359334467 healthy=1 write=3
+D 11 7174859637947
+EP 11 corrupt B K=7173359334467 R=7172557648263 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=11 view_alive=1
+R 12 7176097529416 corrupt B ep=12
+K 12 corrupt B 7176899945700 healthy=1 write=3
+D 12 7178401423513
+EP 12 corrupt B K=7176899945700 R=7176097405931 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=12 view_alive=1
+R 13 7179645794234 corrupt B ep=13
+K 13 corrupt B 7180447554608 healthy=1 write=3
+D 13 7181949242882
+EP 13 corrupt B K=7180447554608 R=7179645415459 d=800000000 healthy=1 detect=0 kill=0 death=7178821599475 restarts_cam=13 view_alive=1
+R 14 7183179632169 corrupt B ep=14
+K 14 corrupt B 7183980552481 healthy=1 write=3
+D 14 7185481625836
+EP 14 corrupt B K=7183980552481 R=7183179544502 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=14 view_alive=1
+R 15 7186730542670 corrupt B ep=15
+K 15 corrupt B 7187531653759 healthy=1 write=3
+D 15 7189032813154
+EP 15 corrupt B K=7187531653759 R=7186730502490 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=15 view_alive=1
+R 16 7190272673517 corrupt B ep=16
+K 16 corrupt B 7191073594678 healthy=1 write=3
+D 16 7192574527217
+EP 16 corrupt B K=7191073594678 R=7190272548833 d=800000000 healthy=1 detect=0 kill=0 death=7189455017467 restarts_cam=16 view_alive=1
+R 17 7193817622953 corrupt B ep=17
+K 17 corrupt B 7194618594544 healthy=1 write=3
+D 17 7196119621774
+EP 17 corrupt B K=7194618594544 R=7193817542982 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=17 view_alive=1
+R 18 7197350679026 corrupt B ep=18
+K 18 corrupt B 7198154486504 healthy=1 write=3
+D 18 7199655872759
+EP 18 corrupt B K=7198154486504 R=7197350606166 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=18 view_alive=1
+R 19 7200907758993 corrupt B ep=19
+K 19 corrupt B 7201708670651 healthy=1 write=3
+D 19 7203209679862
+EP 19 corrupt B K=7201708670651 R=7200907579182 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=19 view_alive=1
+R 20 7204455553588 corrupt B ep=20
+K 20 corrupt B 7205256751328 healthy=1 write=3
+D 20 7206757830312
+EP 20 corrupt B K=7205256751328 R=7204455513779 d=800000000 healthy=1 detect=0 kill=0 death=7203617524282 restarts_cam=20 view_alive=1
+R 21 7207988570330 corrupt B ep=21
+K 21 corrupt B 7208789734434 healthy=1 write=3
+D 21 7210290553447
+EP 21 corrupt B K=7208789734434 R=7207988509577 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=21 view_alive=1
+R 22 7211521636697 corrupt B ep=22
+K 22 corrupt B 7212322592392 healthy=1 write=3
+D 22 7213823904655
+EP 22 corrupt B K=7212322592392 R=7211521539229 d=800000000 healthy=1 detect=0 kill=0 death=7210699235099 restarts_cam=22 view_alive=1
+R 23 7215060586721 corrupt B ep=23
+K 23 corrupt B 7215863715625 healthy=1 write=3
+D 23 7217364793336
+EP 23 corrupt B K=7215863715625 R=7215060480583 d=800000000 healthy=1 detect=0 kill=0 death=7214230500910 restarts_cam=23 view_alive=1
+R 24 7218592726380 corrupt B ep=24
+K 24 corrupt B 7219393573210 healthy=1 write=3
+D 24 7220894967346
+EP 24 corrupt B K=7219393573210 R=7218592633404 d=800000000 healthy=1 detect=0 kill=0 death=7217772664867 restarts_cam=24 view_alive=1
+R 25 7222143682522 corrupt B ep=25
+K 25 corrupt B 7222944615058 healthy=1 write=3
+D 25 7224445584662
+EP 25 corrupt B K=7222944615058 R=7222143546048 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=25 view_alive=1
+R 26 7225676760501 corrupt B ep=26
+K 26 corrupt B 7226477558123 healthy=1 write=3
+D 26 7227978658381
+EP 26 corrupt B K=7226477558123 R=7225676637325 d=800000000 healthy=1 detect=0 kill=0 death=7224851558312 restarts_cam=26 view_alive=1
+R 27 7229216003121 corrupt B ep=27
+K 27 corrupt B 7230016871230 healthy=1 write=3
+D 27 7231518746819
+EP 27 corrupt B K=7230016871230 R=7229215802511 d=800000000 healthy=1 detect=0 kill=0 death=7228380540652 restarts_cam=27 view_alive=1
+R 28 7232749589275 corrupt B ep=28
+K 28 corrupt B 7233551709352 healthy=1 write=3
+D 28 7235053690493
+EP 28 corrupt B K=7233551709352 R=7232749535345 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=28 view_alive=1
+R 29 7236285545297 corrupt B ep=29
+K 29 corrupt B 7237086574887 healthy=1 write=3
+D 29 7238587595131
+EP 29 corrupt B K=7237086574887 R=7236285494936 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=29 view_alive=1
+R 30 7239824675261 corrupt B ep=30
+K 30 corrupt B 7240625868382 healthy=1 write=3
+D 30 7242126650723
+EP 30 corrupt B K=7240625868382 R=7239824620065 d=800000000 healthy=1 detect=0 kill=0 death=0 restarts_cam=30 view_alive=1
+PAR end sup=plms cam_pid=48594974 cam_parent_pid=48435225 cam_parent=plms supervisor_pid=48431127 restarts_cam=30 screen_view_pid=48435232 restarts_screen_view=0
+END 30

@@ -1,0 +1,125 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=c4 sup=plms fault=freeze_auto timing=B n=30 seed=307 fresh_ms=200 warn_after_ms=250 probe_ms=100 stall_ms=300
+PAR start sup=plms cam_pid=49446938 cam_parent_pid=49426457 cam_parent=plms supervisor_pid=49422359 restarts_cam=0 screen_view_pid=49426464 restarts_screen_view=0
+R 1 7356235095263 freeze_auto B ep=1
+K 1 freeze_auto B 7357035642121 healthy=1 write=3
+D 1 7358536763226
+EP 1 freeze_auto B K=7357035642121 R=7356234784590 d=800000000 healthy=1 detect=7357354485605 kill=7357354496296 death=0 restarts_cam=2 view_alive=1
+R 2 7359779986849 freeze_auto B ep=2
+K 2 freeze_auto B 7360580593191 healthy=1 write=3
+D 2 7362081920191
+EP 2 freeze_auto B K=7360580593191 R=7359779558272 d=800000000 healthy=1 detect=7360909532790 kill=7360909542420 death=0 restarts_cam=4 view_alive=1
+R 3 7363315577650 freeze_auto B ep=3
+K 3 freeze_auto B 7364116724746 healthy=1 write=3
+D 3 7365617824473
+EP 3 freeze_auto B K=7364116724746 R=7363315500369 d=800000000 healthy=1 detect=7364435498947 kill=7364435509295 death=0 restarts_cam=6 view_alive=1
+R 4 7366854866751 freeze_auto B ep=4
+K 4 freeze_auto B 7367655620177 healthy=1 write=3
+D 4 7369156542864
+EP 4 freeze_auto B K=7367655620177 R=7366854684455 d=800000000 healthy=1 detect=7367991749950 kill=7367991767899 death=0 restarts_cam=8 view_alive=1
+R 5 7370400076957 freeze_auto B ep=5
+K 5 freeze_auto B 7371201333556 healthy=1 write=3
+D 5 7372702378932
+EP 5 freeze_auto B K=7371201333556 R=7370399626655 d=800000000 healthy=1 detect=7371527841279 kill=7371527894715 death=0 restarts_cam=10 view_alive=1
+R 6 7373938651943 freeze_auto B ep=6
+K 6 freeze_auto B 7374740957809 healthy=1 write=3
+D 6 7376241641753
+EP 6 freeze_auto B K=7374740957809 R=7373938576321 d=800000000 healthy=1 detect=7375056617201 kill=7375056630084 death=7373109093104 restarts_cam=12 view_alive=1
+R 7 7377493873439 freeze_auto B ep=7
+K 7 freeze_auto B 7378297777390 healthy=1 write=3
+D 7 7379798592141
+EP 7 freeze_auto B K=7378297777390 R=7377493686122 d=800000000 healthy=1 detect=7378615500892 kill=7378615510567 death=7376654998747 restarts_cam=14 view_alive=1
+R 8 7381063966942 freeze_auto B ep=8
+K 8 freeze_auto B 7381864925796 healthy=1 write=3
+D 8 7383365991532
+EP 8 freeze_auto B K=7381864925796 R=7381063584132 d=800000000 healthy=1 detect=7382190970647 kill=7382190975439 death=7380207602451 restarts_cam=16 view_alive=1
+R 9 7384627603350 freeze_auto B ep=9
+K 9 freeze_auto B 7385428658347 healthy=1 write=3
+D 9 7386930593679
+EP 9 freeze_auto B K=7385428658347 R=7384627561904 d=800000000 healthy=1 detect=7385750475197 kill=7385750484959 death=7383781566151 restarts_cam=18 view_alive=1
+R 10 7388168651657 freeze_auto B ep=10
+K 10 freeze_auto B 7388970005614 healthy=1 write=3
+D 10 7390471661188
+EP 10 freeze_auto B K=7388970005614 R=7388168529283 d=800000000 healthy=1 detect=7389304804398 kill=7389304855949 death=7387343425855 restarts_cam=20 view_alive=1
+R 11 7391714687478 freeze_auto B ep=11
+K 11 freeze_auto B 7392515756240 healthy=1 write=3
+D 11 7394016889688
+EP 11 freeze_auto B K=7392515756240 R=7391714606755 d=800000000 healthy=1 detect=7392841590300 kill=7392841601179 death=7390873495814 restarts_cam=22 view_alive=1
+R 12 7395247657622 freeze_auto B ep=12
+K 12 freeze_auto B 7396050470521 healthy=1 write=3
+D 12 7397551620960
+EP 12 freeze_auto B K=7396050470521 R=7395247561283 d=800000000 healthy=1 detect=7396375537207 kill=7396375548444 death=7394423495988 restarts_cam=24 view_alive=1
+R 13 7398812678874 freeze_auto B ep=13
+K 13 freeze_auto B 7399613892025 healthy=1 write=3
+D 13 7401114581628
+EP 13 freeze_auto B K=7399613892025 R=7398812625531 d=800000000 healthy=1 detect=7399924541081 kill=7399924553114 death=0 restarts_cam=26 view_alive=1
+R 14 7402363585993 freeze_auto B ep=14
+K 14 freeze_auto B 7403165480615 healthy=1 write=3
+D 14 7404666692082
+EP 14 freeze_auto B K=7403165480615 R=7402363522021 d=800000000 healthy=1 detect=7403486658233 kill=7403486669204 death=7401519506276 restarts_cam=28 view_alive=1
+R 15 7405903597666 freeze_auto B ep=15
+K 15 freeze_auto B 7406704563848 healthy=1 write=3
+D 15 7408214513990
+EP 15 freeze_auto B K=7406704563848 R=7405903562733 d=800000000 healthy=1 detect=7407026539142 kill=7407026550322 death=7405074616158 restarts_cam=30 view_alive=1
+R 16 7409445636522 freeze_auto B ep=16
+K 16 freeze_auto B 7410247653300 healthy=1 write=3
+D 16 7411750362741
+EP 16 freeze_auto B K=7410247653300 R=7409445543624 d=800000000 healthy=1 detect=7410576491331 kill=7410576501353 death=0 restarts_cam=32 view_alive=1
+R 17 7413005522837 freeze_auto B ep=17
+K 17 freeze_auto B 7413809877584 healthy=1 write=3
+D 17 7415310819644
+EP 17 freeze_auto B K=7413809877584 R=7413005359227 d=800000000 healthy=1 detect=7414121530818 kill=7414121542253 death=7412155552838 restarts_cam=34 view_alive=1
+R 18 7416541873124 freeze_auto B ep=18
+K 18 freeze_auto B 7417342983411 healthy=1 write=3
+D 18 7418843860335
+EP 18 freeze_auto B K=7417342983411 R=7416541593387 d=800000000 healthy=1 detect=7417671762295 kill=7417671798411 death=7417693486125 restarts_cam=36 view_alive=1
+R 19 7420081243391 freeze_auto B ep=19
+K 19 freeze_auto B 7420881550848 healthy=1 write=3
+D 19 7422382609434
+EP 19 freeze_auto B K=7420881550848 R=7420080922299 d=800000000 healthy=1 detect=7421208549478 kill=7421208565741 death=7419252853541 restarts_cam=38 view_alive=1
+R 20 7423619975296 freeze_auto B ep=20
+K 20 freeze_auto B 7424420564840 healthy=1 write=3
+D 20 7425921722588
+EP 20 freeze_auto B K=7424420564840 R=7423619848071 d=800000000 healthy=1 detect=7424761606703 kill=7424761619945 death=0 restarts_cam=40 view_alive=1
+R 21 7427176763976 freeze_auto B ep=21
+K 21 freeze_auto B 7427978914119 healthy=1 write=3
+D 21 7429479607425
+EP 21 freeze_auto B K=7427978914119 R=7427176586085 d=800000000 healthy=1 detect=7428314010675 kill=7428314023543 death=7428334510118 restarts_cam=42 view_alive=1
+R 22 7430728706562 freeze_auto B ep=22
+K 22 freeze_auto B 7431532592426 healthy=1 write=3
+D 22 7433033676435
+EP 22 freeze_auto B K=7431532592426 R=7430728607867 d=800000000 healthy=1 detect=7431861541490 kill=7431861552660 death=7429892856337 restarts_cam=44 view_alive=1
+R 23 7434275734876 freeze_auto B ep=23
+K 23 freeze_auto B 7435076719250 healthy=1 write=3
+D 23 7436577777307
+EP 23 freeze_auto B K=7435076719250 R=7434275618324 d=800000000 healthy=1 detect=7435404772114 kill=7435404784948 death=0 restarts_cam=46 view_alive=1
+R 24 7437814586399 freeze_auto B ep=24
+K 24 freeze_auto B 7438615636535 healthy=1 write=3
+D 24 7440116634704
+EP 24 freeze_auto B K=7438615636535 R=7437814529875 d=800000000 healthy=1 detect=7438942797729 kill=7438942852249 death=7436983490010 restarts_cam=48 view_alive=1
+R 25 7441353792190 freeze_auto B ep=25
+K 25 freeze_auto B 7442157067599 healthy=1 write=3
+D 25 7443657552096
+EP 25 freeze_auto B K=7442157067599 R=7441353610615 d=800000000 healthy=1 detect=7442470585795 kill=7442470590494 death=0 restarts_cam=50 view_alive=1
+R 26 7444902220184 freeze_auto B ep=26
+K 26 freeze_auto B 7445702705138 healthy=1 write=3
+D 26 7447203540476
+EP 26 freeze_auto B K=7445702705138 R=7444901080574 d=800000000 healthy=1 detect=7446011593996 kill=7446011605268 death=0 restarts_cam=52 view_alive=1
+R 27 7448434718667 freeze_auto B ep=27
+K 27 freeze_auto B 7449241527682 healthy=1 write=3
+D 27 7450742760839
+EP 27 freeze_auto B K=7449241527682 R=7448434579474 d=800000000 healthy=1 detect=7449551478407 kill=7449551488966 death=7447608565106 restarts_cam=54 view_alive=1
+R 28 7451979728050 freeze_auto B ep=28
+K 28 freeze_auto B 7452780606659 healthy=1 write=3
+D 28 7454281524659
+EP 28 freeze_auto B K=7452780606659 R=7451979653072 d=800000000 healthy=1 detect=7453107746810 kill=7453107767801 death=0 restarts_cam=56 view_alive=1
+R 29 7455518726761 freeze_auto B ep=29
+K 29 freeze_auto B 7456319604668 healthy=1 write=3
+D 29 7457820560123
+EP 29 freeze_auto B K=7456319604668 R=7455518593786 d=800000000 healthy=1 detect=7456649581070 kill=7456649591683 death=0 restarts_cam=58 view_alive=1
+R 30 7459070005152 freeze_auto B ep=30
+K 30 freeze_auto B 7459874388811 healthy=1 write=3
+D 30 7461374551450
+EP 30 freeze_auto B K=7459874388811 R=7459069774910 d=800000000 healthy=1 detect=7460186556391 kill=7460186568517 death=0 restarts_cam=60 view_alive=1
+PAR end sup=plms cam_pid=49709082 cam_parent_pid=49426457 cam_parent=plms supervisor_pid=49422359 restarts_cam=60 screen_view_pid=49426464 restarts_screen_view=0
+END 30

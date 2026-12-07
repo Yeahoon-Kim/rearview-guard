@@ -1,0 +1,125 @@
+PIN ncpu=4 pin=on safe_mask=0x3 ai_mask=0xc
+CFG test=c8 cond=crash n=30 seed=123 sup=plms window=0.2-3.0s probe_ms=100 stall_ms=300
+PAR start sup=plms cam_pid=93827101 cam_parent_pid=93802521 cam_parent=plms supervisor_pid=93798423 restarts_cam=0 screen_view_pid=93802528 restarts_screen_view=0
+K 1 crash x 20872330488567 healthy=1 write=3
+R 1 20873106694061 crash x ep=1
+D 1 20875607632520
+EP 1 crash sup=plms K=20872330488567 R=20873106341780 d=774834437 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20872531076399 probe_ok=20872624379404 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 2 crash x 20878013393638 healthy=1 write=3
+R 2 20880139412848 crash x ep=2
+D 2 20882640617469
+EP 2 crash sup=plms K=20878013393638 R=20880139325693 d=2124716940 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20878096399701 probe_ok=20878190394019 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 3 crash x 20885041556670 healthy=1 write=3
+R 3 20887417453721 crash x ep=3
+D 3 20889918499995
+EP 3 crash sup=plms K=20885041556670 R=20887417288264 d=2375005340 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20885093408877 probe_ok=20885186355828 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 4 crash x 20892324543924 healthy=1 write=3
+R 4 20893652408900 crash x ep=4
+D 4 20896153398447
+EP 4 crash sup=plms K=20892324543924 R=20893652341760 d=1326938688 healthy=1 detect=-1 kill=-1 death=20892386263030 cam_ready=20892392485909 probe_ok=20892482637349 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 5 crash x 20898559493972 healthy=1 write=3
+R 5 20900252471133 crash x ep=5
+D 5 20902753444915
+EP 5 crash sup=plms K=20898559493972 R=20900252302827 d=1690963469 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20898638786717 probe_ok=20898746481482 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 6 crash x 20905159420449 healthy=1 write=3
+R 6 20905645496331 crash x ep=6
+D 6 20908146525007
+EP 6 crash sup=plms K=20905159420449 R=20905645332252 d=484127323 healthy=1 detect=-1 kill=-1 death=20905202293287 cam_ready=20905204157354 probe_ok=20905327413708 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 7 crash x 20910552417230 healthy=1 write=3
+R 7 20912532408462 crash x ep=7
+D 7 20915033408471
+EP 7 crash sup=plms K=20910552417230 R=20912532312845 d=1978423413 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20910593056478 probe_ok=20910688359063 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 8 crash x 20917439410648 healthy=1 write=3
+R 8 20918619354514 crash x ep=8
+D 8 20921120493555
+EP 8 crash sup=plms K=20917439410648 R=20918619304784 d=1178252510 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20917480772707 probe_ok=20917576377485 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 9 crash x 20923526604888 healthy=1 write=3
+R 9 20925750414319 crash x ep=9
+D 9 20928251389990
+EP 9 crash sup=plms K=20923526604888 R=20925750307245 d=2223413800 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20923570214643 probe_ok=20923665371623 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 10 crash x 20930657401784 healthy=1 write=3
+R 10 20930935615775 crash x ep=10
+D 10 20933436385203
+EP 10 crash sup=plms K=20930657401784 R=20930935327892 d=276137577 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20930701421457 probe_ok=20930836422526 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 11 crash x 20935842543885 healthy=1 write=3
+R 11 20937918386398 crash x ep=11
+D 11 20940419432076
+EP 11 crash sup=plms K=20935842543885 R=20937918307762 d=2074129459 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20935886824027 probe_ok=20935987439039 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 12 crash x 20942821862499 healthy=1 write=3
+R 12 20943597524021 crash x ep=12
+D 12 20946098493220
+EP 12 crash sup=plms K=20942821862499 R=20943597367072 d=774578081 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20942864711523 probe_ok=20942961509841 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 13 crash x 20948504352834 healthy=1 write=3
+R 13 20948780409894 crash x ep=13
+D 13 20951281392070
+EP 13 crash sup=plms K=20948504352834 R=20948780341327 d=275368511 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20948550370124 probe_ok=20948643451222 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 14 crash x 20953687401393 healthy=1 write=3
+R 14 20956519667111 crash x ep=14
+D 14 20959020504757
+EP 14 crash sup=plms K=20953687401393 R=20956519438104 d=2831061738 healthy=1 detect=-1 kill=-1 death=20953749329476 cam_ready=20953752194570 probe_ok=20953839340187 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 15 crash x 20961426347939 healthy=1 write=3
+R 15 20962892447958 crash x ep=15
+D 15 20965393330548
+EP 15 crash sup=plms K=20961426347939 R=20962892350305 d=1465712454 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20961469718058 probe_ok=20961616414397 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 16 crash x 20967799437006 healthy=1 write=3
+R 16 20969445505978 crash x ep=16
+D 16 20971946372975
+EP 16 crash sup=plms K=20967799437006 R=20969445342542 d=1644904934 healthy=1 detect=-1 kill=-1 death=20967840562545 cam_ready=20967841419858 probe_ok=20967979430699 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 17 crash x 20974352354641 healthy=1 write=3
+R 17 20976418543742 crash x ep=17
+D 17 20978919402250
+EP 17 crash sup=plms K=20974352354641 R=20976418404784 d=2064558854 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20974397807998 probe_ok=20974544588856 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 18 crash x 20981325347461 healthy=1 write=3
+R 18 20983897497199 crash x ep=18
+D 18 20986398438338
+EP 18 crash sup=plms K=20981325347461 R=20983897328375 d=2570348216 healthy=1 detect=-1 kill=-1 death=20981364317056 cam_ready=20981366118889 probe_ok=20981513408297 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 19 crash x 20988804452280 healthy=1 write=3
+R 19 20991018432258 crash x ep=19
+D 19 20993519396649
+EP 19 crash sup=plms K=20988804452280 R=20991018303652 d=2212390514 healthy=1 detect=-1 kill=-1 death=20988843286443 cam_ready=20988845152194 probe_ok=20988987458306 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 20 crash x 20995925662347 healthy=1 write=3
+R 20 20996719350629 crash x ep=20
+D 20 20999220379686
+EP 20 crash sup=plms K=20995925662347 R=20996719295334 d=791668446 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=20995968652374 probe_ok=20996063464465 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 21 crash x 21001621411208 healthy=1 write=3
+R 21 21004379375176 crash x ep=21
+D 21 21006880507083
+EP 21 crash sup=plms K=21001621411208 R=21004379284172 d=2756120487 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=21001660857351 probe_ok=21001820432673 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 22 crash x 21009286447236 healthy=1 write=3
+R 22 21010016550295 crash x ep=22
+D 22 21012517462395
+EP 22 crash sup=plms K=21009286447236 R=21010016447019 d=728177739 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=21009325680767 probe_ok=21009421488825 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 23 crash x 21014923388801 healthy=1 write=3
+R 23 21015290436405 crash x ep=23
+D 23 21017791360286
+EP 23 crash sup=plms K=21014923388801 R=21015290323320 d=366032898 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=21014966472129 probe_ok=21015077436306 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 24 crash x 21020197373278 healthy=1 write=3
+R 24 21021293582705 crash x ep=24
+D 24 21023794419818
+EP 24 crash sup=plms K=21020197373278 R=21021293275646 d=1094936979 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=21020236773173 probe_ok=21020332448676 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 25 crash x 21026200478194 healthy=1 write=3
+R 25 21026870339669 crash x ep=25
+D 25 21029371369554
+EP 25 crash sup=plms K=21026200478194 R=21026870282496 d=669472334 healthy=1 detect=-1 kill=-1 death=21026245449289 cam_ready=21026247136807 probe_ok=21026392387296 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 26 crash x 21031777451381 healthy=1 write=3
+R 26 21033869461543 crash x ep=26
+D 26 21036370447421
+EP 26 crash sup=plms K=21031777451381 R=21033869353508 d=2091390728 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=21031815785878 probe_ok=21031947412458 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 27 crash x 21038776567228 healthy=1 write=3
+R 27 21040614468238 crash x ep=27
+D 27 21043115475053
+EP 27 crash sup=plms K=21038776567228 R=21040614338315 d=1837000640 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=21038816534961 probe_ok=21038916391989 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 28 crash x 21045521392558 healthy=1 write=3
+R 28 21048289410122 crash x ep=28
+D 28 21050790465050
+EP 28 crash sup=plms K=21045521392558 R=21048289302562 d=2767571031 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=21045564565838 probe_ok=21045683391003 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 29 crash x 21053196355253 healthy=1 write=3
+R 29 21054416410063 crash x ep=29
+D 29 21056917424874
+EP 29 crash sup=plms K=21053196355253 R=21054416318379 d=1219525742 healthy=1 detect=-1 kill=-1 death=-1 cam_ready=21053238494787 probe_ok=21053359416637 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+K 30 crash x 21059323424474 healthy=1 write=3
+R 30 21060995354942 crash x ep=30
+D 30 21063496465060
+EP 30 crash sup=plms K=21059323424474 R=21060995312556 d=1671480452 healthy=1 detect=-1 kill=-1 death=21059362271410 cam_ready=21059363462768 probe_ok=21059520440600 rs_cam=1 cam_pid_changed=1 view_same=1 view_alive=1 sup_alive=1 cam_parent=plms
+PAR end sup=plms cam_pid=93962269 cam_parent_pid=93802521 cam_parent=plms supervisor_pid=93798423 restarts_cam=30 screen_view_pid=93802528 restarts_screen_view=0
+END 30
