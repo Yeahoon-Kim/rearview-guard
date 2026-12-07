@@ -2,6 +2,8 @@
 
 **A rear-camera safety path on QNX that keeps the picture on time - and honest - when the infotainment software or the camera driver fails.**
 
+**Demo video (3 min):** [youtu.be/TXubfkCLxSI](https://youtu.be/TXubfkCLxSI)
+
 Backup-camera rules (FMVSS 111) require the rear picture within **2.0 seconds** of shifting into reverse. Recalls for rear cameras that came up late, froze, or showed old pictures keep happening in the millions of vehicles. Two recent examples (news reports):
 
 - **Ford, 1,076,138 vehicles** (NHTSA recall 25V315, 2025): a SYNC 4 head-unit software fault can make the rear-camera image freeze, go missing or come late while reversing - [video report (WBNS 10TV)](https://www.youtube.com/watch?v=h7xDNl_AGgU)
